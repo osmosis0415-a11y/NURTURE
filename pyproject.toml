@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nurture"
-version = "1.1.0"
+version = "1.2.0"
 description = "Free & open-source automated AI marketing strategist, Swiggy/Zomato/OTA commission-escape toolkit, and growth academy for Indian F&B and hospitality businesses."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -53,7 +53,7 @@ dev = [
 nurture = "nurture.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/osmosis0415-a11y/NURTURE"
+Homepage = "https://osmosis0415-a11y.github.io/NURTURE/"
 Repository = "https://github.com/osmosis0415-a11y/NURTURE"
 Issues = "https://github.com/osmosis0415-a11y/NURTURE/issues"
 

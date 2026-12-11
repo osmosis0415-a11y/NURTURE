@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#9a3412" />
+  <title>NURTURE 🇮🇳 — Free Marketing Strategist for Indian F&amp;B &amp; Hospitality</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="brand-badge">🌱 NURTURE v1.1 • India Community Edition 🇮🇳</span>
+        <span class="brand-badge">🔒 100% Free • Zero Sign-In • Private on Your Device</span>
+      </div>
+      <h1>Free Automated Marketing Strategist for Indian F&amp;B &amp; Hospitality</h1>
+      <p>
+        Built for India's restaurants, cafes, cloud kitchens, bakeries, mithai shops &amp; homestays —
+        beat 22–32% Swiggy/Zomato/OTA commissions, run WhatsApp + 0%-fee UPI direct growth, and replace expensive agencies for ₹0.
+      </p>
+    </header>
+
+    <section class="venue-bar">
+      <div class="venue-select-wrap">
+        <label for="venueSelect">Active Venue:</label>
+        <select id="venueSelect" style="max-width: 340px;"></select>
+        <span id="venueQuickMeta" style="font-size:0.84rem;color:var(--muted);"></span>
+      </div>
+      <div class="venue-actions">
+        <button id="addVenueBtn" class="btn btn-sm">➕ Add Your Business</button>
+        <button id="downloadPlaybookBtn" class="btn btn-primary btn-sm">⬇️ Download Full Playbook (.md)</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="NURTURE Modules">
+      <button class="tab-btn active" data-tab="profile">🏪 Venue Profile</button>
+      <button class="tab-btn" data-tab="strategy">📈 Diagnostic &amp; 30-Day Plan</button>
+      <button class="tab-btn" data-tab="calendar">📅 Social &amp; Promo Calendar</button>
+      <button class="tab-btn" data-tab="retention">💬 WhatsApp &amp; Retention</button>
+      <button class="tab-btn" data-tab="expenses">💰 Beat Swiggy/Zomato/OTA &amp; Agencies</button>
+      <button class="tab-btn" data-tab="toolkit">🌱 ₹0 India Toolkit &amp; Academy</button>
+    </nav>
+
+    <main id="tabContent"></main>
+
+    <footer class="footer-note">
+      <strong>NURTURE</strong> — 100% Free &amp; Open Source (MIT License) • Zero Accounts • Zero Subscriptions •
+      All business data stays privately in your own browser.<br />
+      Source Code &amp; Python CLI/API on
+      <a href="https://github.com/osmosis0415-a11y/NURTURE" target="_blank" rel="noopener">GitHub (osmosis0415-a11y/NURTURE)</a>
+      • On mobile, tap <strong>Share → Add to Home Screen</strong> to use like an app!
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

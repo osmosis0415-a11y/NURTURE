@@ -22,7 +22,7 @@ from nurture.models import BusinessProfileCreate
 def test_package_metadata_and_indian_seeding(tmp_path: Path) -> None:
     assert __app_name__ == "NURTURE"
     assert __edition__ == "India Community Edition"
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.2.0"
     assert format_indian_currency(125000, "₹") == "₹1,25,000"
 
     db = Database(db_path=tmp_path / "nurture.db")
@@ -97,7 +97,7 @@ def test_fastapi_india_endpoints_end_to_end(tmp_path: Path) -> None:
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json()["app"] == "NURTURE"
-        assert health.json()["version"] == "1.1.0"
+        assert health.json()["version"] == "1.2.0"
 
         create_payload = BusinessProfileCreate(
             name="Chai & Chaat Junction",

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.0] - 2026-12-11 — Zero-Sign-In GitHub Pages Web App (100% Free Tools)
+
+- **Zero-Login Live Website on GitHub Pages (`site/`)**: Pure HTML/CSS/JavaScript PWA hosted directly on GitHub Pages (`https://osmosis0415-a11y.github.io/NURTURE/`) — zero Streamlit account, zero third-party sign-in, works offline on Indian mobiles and PCs, and keeps all business data 100% private in browser `localStorage`.
+- **Full Feature Parity in the Browser**: Venue onboarding, 30-day roadmap with persistent checklists, Indian English & Hinglish calendar + CSV export, 1-click WhatsApp templates, Swiggy/Zomato/MakeMyTrip Commission Escape Calculator + Printable 4-Up Slips, Indian Festival/IPL Playbook, interactive Menu Profit Matrix, Google Maps/Zomato Review Reply Studio, Local Ads Blueprint, Offer Margin Calculator, `+91` WhatsApp & `0%` NPCI UPI Link Builder, Printable A5 Counter Standee, and Owner Growth Academy.
+- **Automated GitHub Pages Deployment**: Added `.github/workflows/pages.yml` so every push to `main` publishes the live site automatically for ₹0.
+
 ## [1.1.0] - 2026-12-11 — India Community Edition 🇮🇳
 
 - **India-First Venue Profiles & INR Formatting**: Native Indian comma formatting (`₹1,25,000`), Indian F&B & hospitality venue types (Family Restaurant, Chai & Coffee House, Cloud Kitchen / Tiffin, Bakery / Mithai, Pub / Microbrewery, Boutique Hotel / Homestay, QSR / Street-Food), and 3 realistic Indian demo venues (Hyderabad, Bengaluru, Jaipur).
