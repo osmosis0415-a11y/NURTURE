@@ -11,6 +11,8 @@
     venues: loadVenues(),
     activeId: null,
     activeTab: "strategy",
+    activeWeek: 1,
+    activeLessonIdx: 0,
     expensesSub: "commission",
     toolkitSub: "stack",
     isAddingNew: false,
@@ -269,17 +271,25 @@
             <p class="panel-desc">${E.escHtml(s.northStar)}</p>
           </div>
         </div>
-        ${s.weeks
-          .map(
-            (w) => `
-          <details class="week-block" ${w.week === 1 ? "open" : ""}>
-            <summary>
-              <span>Week ${w.week} — ${E.escHtml(w.theme)}</span>
-              <span class="tag">${w.checklist.length} tasks</span>
-            </summary>
-            <div class="week-body">
-              <p style="margin-top:0;color:var(--ink-secondary);"><strong>Objective:</strong> ${E.escHtml(w.objective)}</p>
-              <div class="grid-3" style="margin-bottom:14px;">
+        <div class="subnav" style="margin-bottom:14px;">
+          ${s.weeks
+            .map(
+              (wk) =>
+                `<button class="subnav-btn week-sub-btn ${state.activeWeek === wk.week ? "active" : ""}" data-week="${wk.week}" type="button">Week ${wk.week}</button>`
+            )
+            .join("")}
+        </div>
+        ${(() => {
+          const w = s.weeks.find((x) => x.week === state.activeWeek) || s.weeks[0];
+          const doneCount = w.checklist.filter((_, idx) => state.checks[`wk_${v.id}_${w.week}_${idx}`]).length;
+          return `
+            <div class="segment-panel">
+              <div class="segment-panel-head">
+                <h3 class="segment-panel-title">Week ${w.week} — ${E.escHtml(w.theme)}</h3>
+                <span class="progress-pill">${doneCount} of ${w.checklist.length} tasks completed</span>
+              </div>
+              <p style="margin:0 0 14px;color:var(--ink-secondary);"><strong>Objective:</strong> ${E.escHtml(w.objective)}</p>
+              <div class="grid-3" style="margin-bottom:16px;">
                 <div class="kv-row" style="border:1px solid var(--border);padding:10px 12px;border-radius:6px;">
                   <div class="kv-key">Signature Promo</div>
                   <div>${E.escHtml(w.promo)}</div>
@@ -301,9 +311,8 @@
                 })
                 .join("")}
             </div>
-          </details>`
-          )
-          .join("")}
+          `;
+        })()}
       </div>
     `;
   }
@@ -318,8 +327,17 @@
       state.expensesSub = "commission";
       render();
     };
+    document.querySelectorAll(".week-sub-btn").forEach((b) => {
+      b.onclick = () => {
+        state.activeWeek = Number(b.dataset.week);
+        render();
+      };
+    });
     document.querySelectorAll(".persist-chk").forEach((el) => {
-      el.onchange = () => toggleCheck(el.dataset.key, el.checked);
+      el.onchange = () => {
+        toggleCheck(el.dataset.key, el.checked);
+        render();
+      };
     });
   }
 
@@ -821,6 +839,11 @@
         </div>
       `;
     } else {
+      const lessons = pack.diy.microLessons;
+      const idx = Math.min(state.activeLessonIdx, lessons.length - 1);
+      const l = lessons[idx];
+      const k = `les_${v.id}_${l.id}`;
+      const completedTotal = lessons.filter((item) => state.checks[`les_${v.id}_${item.id}`]).length;
       body = `
         <div class="panel">
           <div class="panel-header">
@@ -828,25 +851,26 @@
               <h2 class="panel-title">Five-Minute Owner Marketing Lessons</h2>
               <p class="panel-desc">Plain-English fundamentals so you own your venue's marketing skills permanently.</p>
             </div>
+            <span class="progress-pill">${completedTotal} of ${lessons.length} lessons completed</span>
           </div>
-          ${pack.diy.microLessons
-            .map((l, idx) => {
-              const k = `les_${v.id}_${l.id}`;
-              return `
-              <details class="week-block" ${idx === 0 ? "open" : ""}>
-                <summary>
-                  <span>${idx + 1}. ${E.escHtml(l.title)}</span>
-                  <span class="tag">${E.escHtml(l.skill)} · ${l.mins} min</span>
-                </summary>
-                <div class="week-body">
-                  <p style="margin-top:0;"><strong>Why it matters:</strong> ${E.escHtml(l.why)}</p>
-                  <ol class="clean-list" style="margin-bottom:12px;">${l.steps.map((st) => `<li>${E.escHtml(st)}</li>`).join("")}</ol>
-                  <div class="note-bar positive"><strong>Today's practice:</strong> ${E.escHtml(l.exercise)}</div>
-                  <label class="check-row"><input type="checkbox" class="lesson-chk" data-key="${k}" ${state.checks[k] ? "checked" : ""}/><span>Mark skill completed</span></label>
-                </div>
-              </details>`;
-            })
-            .join("")}
+          <div class="subnav" style="margin-bottom:14px;">
+            ${lessons
+              .map(
+                (item, i) =>
+                  `<button class="subnav-btn lesson-sub-btn ${idx === i ? "active" : ""}" data-lidx="${i}" type="button">Lesson ${i + 1}: ${E.escHtml(item.skill)}</button>`
+              )
+              .join("")}
+          </div>
+          <div class="segment-panel">
+            <div class="segment-panel-head">
+              <h3 class="segment-panel-title">${idx + 1}. ${E.escHtml(l.title)}</h3>
+              <span class="tag">${E.escHtml(l.skill)} · ${l.mins} min</span>
+            </div>
+            <p style="margin-top:0;color:var(--ink-secondary);"><strong>Why it matters:</strong> ${E.escHtml(l.why)}</p>
+            <ol class="clean-list" style="margin-bottom:14px;">${l.steps.map((st) => `<li>${E.escHtml(st)}</li>`).join("")}</ol>
+            <div class="note-bar positive"><strong>Today's practice:</strong> ${E.escHtml(l.exercise)}</div>
+            <label class="check-row"><input type="checkbox" class="lesson-chk" data-key="${k}" ${state.checks[k] ? "checked" : ""}/><span>Mark skill completed</span></label>
+          </div>
         </div>
       `;
     }
@@ -937,10 +961,17 @@
       document.getElementById("dlStandeeBtn").onclick = () =>
         downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_standee.html`, makeStandee(), "text/html");
     } else if (state.toolkitSub === "guides") {
+      document.querySelectorAll(".lesson-sub-btn").forEach((b) => {
+        b.onclick = () => {
+          state.activeLessonIdx = Number(b.dataset.lidx);
+          render();
+        };
+      });
       document.querySelectorAll(".lesson-chk").forEach((el) => {
         el.onchange = () => {
           toggleCheck(el.dataset.key, el.checked);
           showToast(el.checked ? "Marked skill completed" : "Progress updated");
+          render();
         };
       });
     }

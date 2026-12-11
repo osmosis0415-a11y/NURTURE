@@ -781,40 +781,43 @@
   }
 
   function renderPrintableStandeeHtml(v, headline, offer, code, waUrl, upiId) {
-    const upiBlock = upiId ? `<div class="upi">0% Fee Direct UPI: <strong>${escHtml(upiId)}</strong> (GPay • PhonePe • Paytm)</div>` : "";
+    const upiBlock = upiId ? `<div class="upi">0% Fee Direct UPI: <strong>${escHtml(upiId)}</strong> (GPay · PhonePe · Paytm)</div>` : "";
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>${escHtml(v.name)} — Counter Standee</title>
-<style>@page{size:A5 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f5f4;margin:0;padding:24px;display:flex;justify-content:center;color:#1c1917}
-.card{width:148mm;min-height:192mm;background:#fffdf9;border:3px solid #9a3412;border-radius:18px;padding:26px 22px;text-align:center;display:flex;flex-direction:column;justify-content:space-between}
-.badge{display:inline-block;background:#9a3412;color:#fff;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:6px 14px;border-radius:999px}
-h1{font-size:30px;margin:10px 0 4px}.loc{font-size:13px;color:#78716c}.hl{font-size:21px;font-weight:800;color:#9a3412;margin:10px 0}.det{font-size:15px;line-height:1.5;color:#44403c}
-.code{border:2px dashed #9a3412;background:#fffbeb;border-radius:12px;padding:10px 18px;display:inline-block;margin:10px auto}.code strong{display:block;font-size:24px;letter-spacing:.1em}
-.upi{margin-top:10px;font-size:12px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:8px;padding:6px 10px}
-.cta{margin-top:12px;padding:12px;background:#f5f5f4;border-radius:12px;font-size:12px;word-break:break-all}.foot{font-size:11px;color:#a8a29e;margin-top:12px}
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet"/>
+<style>@page{size:A5 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:'Inter',system-ui,sans-serif;background:#F8F7F4;margin:0;padding:24px;display:flex;justify-content:center;color:#181715}
+.card{width:148mm;min-height:192mm;background:#FFFFFF;border:1px solid #D4CFC6;border-top:4px solid #B44B27;border-radius:8px;padding:30px 26px;text-align:center;display:flex;flex-direction:column;justify-content:space-between}
+.kicker{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#B44B27}
+h1{font-family:'Newsreader',Georgia,serif;font-size:32px;font-weight:600;margin:8px 0 4px;letter-spacing:-0.01em}.loc{font-size:13px;color:#7C766E}
+.hl{font-family:'Newsreader',Georgia,serif;font-size:22px;font-weight:600;color:#181715;margin:10px 0 8px}.det{font-size:14.5px;line-height:1.55;color:#4D4943;max-width:92%;margin:0 auto 14px}
+.code{border:1px dashed #B44B27;background:#FDF4F0;border-radius:6px;padding:10px 20px;display:inline-block;margin:8px auto}.code small{font-size:10px;letter-spacing:.1em;color:#7C766E;display:block}.code strong{display:block;font-size:24px;letter-spacing:.12em;color:#181715;margin-top:2px}
+.upi{margin-top:12px;font-size:12px;background:#F2F9F4;color:#166534;border:1px solid #CFE7D6;border-radius:6px;padding:7px 12px}
+.cta{margin-top:14px;padding:12px 14px;background:#F8F7F4;border:1px solid #E5E2DC;border-radius:6px;font-size:11.5px;color:#4D4943;word-break:break-all}.foot{font-size:11px;color:#7C766E;margin-top:12px}
 @media print{body{background:#fff;padding:0}.tip{display:none}}</style></head>
-<body><div><div class="card"><div><span class="badge">Locals VIP Club • Vocal For Local</span><h1>${escHtml(v.name)}</h1><div class="loc">${escHtml(v.location)}</div></div>
-<div><div class="hl">${escHtml(headline)}</div><p class="det">${escHtml(offer)}</p><div class="code"><small>SHOW OR MENTION CODE</small><strong>${escHtml(code)}</strong></div>${upiBlock}</div>
-<div><div class="cta"><strong>Join Free on WhatsApp:</strong><br/>${escHtml(waUrl)}</div><div class="foot">Thank you for supporting an independent Indian business! • NURTURE (Free &amp; Open Source)</div></div></div>
-<p class="tip" style="text-align:center;font-size:12px;color:#78716c;margin-top:10px">Press <strong>Ctrl+P</strong> (or Cmd+P) to print or Save as PDF for ₹0!</p></div></body></html>`;
+<body><div><div class="card"><div><div class="kicker">Locals VIP Club · Vocal For Local</div><h1>${escHtml(v.name)}</h1><div class="loc">${escHtml(v.location)}</div></div>
+<div><div class="hl">${escHtml(headline)}</div><p class="det">${escHtml(offer)}</p><div class="code"><small>MENTION CODE AT BILLING</small><strong>${escHtml(code)}</strong></div>${upiBlock}</div>
+<div><div class="cta"><strong style="color:#181715">Join Free on WhatsApp</strong><br/>${escHtml(waUrl)}</div><div class="foot">Thank you for supporting an independent Indian business.</div></div></div>
+<p class="tip" style="text-align:center;font-size:12px;color:#7C766E;margin-top:10px">Press <strong>Ctrl+P</strong> (or Cmd+P) to print or Save as PDF.</p></div></body></html>`;
   }
 
   function renderPrintableSlipsHtml(v, perk, contact) {
     const isStay = venueContext(v).isStay;
-    const badge = isStay ? "Book Direct & Save • 0% OTA Fee" : "Skip Swiggy / Zomato Fees";
-    const title = isStay ? "Next Time, Book Directly on WhatsApp!" : "Loved Your Food? Order Direct Next Time!";
+    const badge = isStay ? "Book Direct · 0% OTA Fee" : "Order Direct · 0% App Markup";
+    const title = isStay ? "Next Time, Book Directly on WhatsApp" : "Loved Your Meal? Order Direct Next Time";
     const sub = isStay
-      ? "Portals like MakeMyTrip & Booking.com charge small Indian homestays 18–25% commission. Book direct for best tariff + VIP perk:"
-      : "Delivery apps take up to 30% from small kitchens + add platform fees. Order direct on WhatsApp & pay via UPI to enjoy:";
+      ? "Portals like MakeMyTrip & Booking.com charge independent Indian homestays 18–25% commission. Book direct for best tariff & VIP perk:"
+      : "Delivery apps take up to 30% from local kitchens and add platform fees. Order directly on WhatsApp & pay via UPI for:";
     const upiLine = v.upiId ? `<div><strong>UPI (0% Fee):</strong> ${escHtml(v.upiId)}</div>` : "";
-    const card = `<div class="slip"><span class="tag">${escHtml(badge)}</span><h2>${escHtml(v.name)}</h2><h3>${escHtml(title)}</h3><p>${escHtml(sub)}</p><div class="perk">${escHtml(perk)}</div><div class="meta"><div><strong>Code:</strong> DIRECTVIP</div><div><strong>WhatsApp / Call:</strong> ${escHtml(contact)}</div>${upiLine}</div></div>`;
+    const card = `<div class="slip"><div class="tag">${escHtml(badge)}</div><h2>${escHtml(v.name)}</h2><h3>${escHtml(title)}</h3><p>${escHtml(sub)}</p><div class="perk">${escHtml(perk)}</div><div class="meta"><div><strong>Code:</strong> DIRECTVIP</div><div><strong>WhatsApp / Call:</strong> ${escHtml(contact)}</div>${upiLine}</div></div>`;
     return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><title>${escHtml(v.name)} — Direct Order Slips</title>
-<style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f5f4;margin:0;padding:16px;color:#1c1917}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12mm;max-width:190mm;margin:0 auto}
-.slip{background:#fffdf9;border:2px dashed #9a3412;border-radius:12px;padding:16px;text-align:center}
-.tag{display:inline-block;background:#9a3412;color:#fff;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:4px 10px;border-radius:999px;margin-bottom:6px}
-h2{margin:4px 0;font-size:18px}h3{margin:4px 0 8px;font-size:14px;color:#9a3412}p{font-size:12px;line-height:1.45;color:#44403c;margin:0 0 10px}
-.perk{background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;color:#78350f;margin-bottom:10px}
-.meta{font-size:11px;color:#57534e;line-height:1.5;word-break:break-all}@media print{body{background:#fff;padding:0}.tip{display:none}}</style></head>
-<body><div class="grid">${card.repeat(4)}</div><p class="tip" style="text-align:center;font-size:12px;color:#78716c;margin-top:12px">Press <strong>Ctrl+P</strong> to print 4 cards per A4 sheet — staple onto Swiggy/Zomato bags or OTA checkout folders!</p></body></html>`;
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600&display=swap" rel="stylesheet"/>
+<style>@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{font-family:'Inter',system-ui,sans-serif;background:#F8F7F4;margin:0;padding:16px;color:#181715}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10mm;max-width:190mm;margin:0 auto}
+.slip{background:#FFFFFF;border:1px dashed #B44B27;border-radius:8px;padding:16px;text-align:center}
+.tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#B44B27;margin-bottom:4px}
+h2{font-family:'Newsreader',Georgia,serif;margin:2px 0 4px;font-size:19px}h3{margin:0 0 8px;font-size:13px;font-weight:600;color:#4D4943}p{font-size:11.5px;line-height:1.45;color:#5C5852;margin:0 0 10px}
+.perk{background:#FDF4F0;border:1px solid #F2D3C6;border-radius:6px;padding:8px 10px;font-size:12.5px;font-weight:600;color:#181715;margin-bottom:10px}
+.meta{font-size:11px;color:#4D4943;line-height:1.5;word-break:break-all}@media print{body{background:#fff;padding:0}.tip{display:none}}</style></head>
+<body><div class="grid">${card.repeat(4)}</div><p class="tip" style="text-align:center;font-size:12px;color:#7C766E;margin-top:12px">Press <strong>Ctrl+P</strong> to print 4 cards per A4 sheet and staple onto outgoing parcels or checkout folders.</p></body></html>`;
   }
 
   function renderPlaybookMarkdown(v, pack) {

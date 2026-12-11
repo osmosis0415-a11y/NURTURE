@@ -4,7 +4,7 @@
   "description": "100% free, zero-login AI marketing strategist, Swiggy/Zomato/OTA commission-escape toolkit, and growth academy for Indian restaurants, cafes, bakeries & homestays.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#fffdf9",
-  "theme_color": "#92400e",
+  "background_color": "#F8F7F4",
+  "theme_color": "#F8F7F4",
   "icons": []
 }
