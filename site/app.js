@@ -149,6 +149,20 @@
     } else if (state.activeTab === "expenses") {
       container.innerHTML = renderExpensesView(v);
       bindExpensesView(v);
+    } else if (state.activeTab === "pos" || state.activeTab === "customers") {
+      const helpers = {
+        toast: showToast,
+        download: downloadFile,
+        saveVenues,
+        goTab: (tab, sub) => {
+          state.activeTab = tab;
+          if (tab === "expenses" && sub) state.expensesSub = sub;
+          render();
+          window.scrollTo(0, 0);
+        },
+      };
+      if (state.activeTab === "pos") window.NurturePOS.renderBilling(container, v, helpers);
+      else window.NurturePOS.renderCustomers(container, v, helpers);
     } else if (state.activeTab === "menu") {
       container.innerHTML = renderMenuView(v);
       bindMenuView(v);
