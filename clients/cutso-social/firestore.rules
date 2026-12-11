@@ -1,336 +1,39 @@
 rules_version = '2';
-
-// Cutso Social — pickleball court booking.
-// Replace OWNER_EMAILS with the Google accounts allowed to manage bookings.
 service cloud.firestore {
   match /databases/{db}/documents {
-
     function isOwner() {
       return request.auth != null
         && request.auth.token.get('email_verified', false) == true
         && request.auth.token.get('email', '') in ['OWNER_EMAIL@gmail.com'];
     }
-
     function validTableToken(token, table) {
-      return token is string && token.matches('^[a-f0-9]{32} be "YYYY-MM-DD_HHMM" and match the date/start fields.
-    function idMatches(id, d) {
-      return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
-        && d.date is string && d.start is string
-        && d.start.matches('^[0-9]{2}:[0-9]{2}$')
-        && id == d.date + '_' + d.start.replace(':', '');
-    }
-
-    // Public: which slots are taken (no names or phone numbers).
-    match /slots/{id} {
-      allow read: if true;
-
-      // A customer may only create a 'booked' slot together with its booking,
-      // in the same batch. "create" only applies when the slot does not exist yet,
-      // so an already-taken slot can never be overwritten.
-      allow create: if idMatches(id, request.resource.data)
-        && (
-          isOwner()
-          || (
-            request.auth != null
-            && request.resource.data.keys().hasOnly(['date', 'start', 'status', 'createdAt'])
-            && request.resource.data.status == 'booked'
-            && request.resource.data.createdAt == request.time
-            && existsAfter(/databases/$(db)/documents/bookings/$(id))
-          )
-        );
-      allow update, delete: if isOwner();
-    }
-
-    // Private: customer details, visible only to the owners.
-    match /bookings/{id} {
-      allow read, update, delete: if isOwner();
-
-      allow create: if request.auth != null && idMatches(id, request.resource.data)
-        && !exists(/databases/$(db)/documents/slots/$(id))
-        && getAfter(/databases/$(db)/documents/slots/$(id)).data.status == 'booked'
-        && request.resource.data.keys().hasOnly(['date', 'start', 'name', 'phone', 'players', 'note', 'code', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.players is int
-        && request.resource.data.players >= 1 && request.resource.data.players <= 8
-        && request.resource.data.note is string && request.resource.data.note.size() <= 200
-        && request.resource.data.code is string && request.resource.data.code.size() == 5
-        && request.resource.data.createdAt == request.time;
-    }
-  }
-}
-)
+      return token is string && token.matches('^[a-f0-9]{32}$')
         && get(/databases/$(db)/documents/tableLinks/$(token)).data.table == table
         && get(/databases/$(db)/documents/tableLinks/$(token)).data.active == true;
     }
-
     match /tableLinks/{token} {
-      allow get: if token.matches('^[a-f0-9]{32} be "YYYY-MM-DD_HHMM" and match the date/start fields.
-    function idMatches(id, d) {
-      return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
-        && d.date is string && d.start is string
-        && d.start.matches('^[0-9]{2}:[0-9]{2}$')
-        && id == d.date + '_' + d.start.replace(':', '');
-    }
-
-    // Public: which slots are taken (no names or phone numbers).
-    match /slots/{id} {
-      allow read: if true;
-
-      // A customer may only create a 'booked' slot together with its booking,
-      // in the same batch. "create" only applies when the slot does not exist yet,
-      // so an already-taken slot can never be overwritten.
-      allow create: if idMatches(id, request.resource.data)
-        && (
-          isOwner()
-          || (
-            request.resource.data.keys().hasOnly(['date', 'start', 'status', 'createdAt'])
-            && request.resource.data.status == 'booked'
-            && request.resource.data.createdAt == request.time
-            && existsAfter(/databases/$(db)/documents/bookings/$(id))
-          )
-        );
-      allow update, delete: if isOwner();
-    }
-
-    // Private: customer details, visible only to the owners.
-    match /bookings/{id} {
-      allow read, update, delete: if isOwner();
-
-      allow create: if idMatches(id, request.resource.data)
-        && !exists(/databases/$(db)/documents/slots/$(id))
-        && getAfter(/databases/$(db)/documents/slots/$(id)).data.status == 'booked'
-        && request.resource.data.keys().hasOnly(['date', 'start', 'name', 'phone', 'players', 'note', 'code', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.players is int
-        && request.resource.data.players >= 1 && request.resource.data.players <= 8
-        && request.resource.data.note is string && request.resource.data.note.size() <= 200
-        && request.resource.data.code is string && request.resource.data.code.size() == 5
-        && request.resource.data.createdAt == request.time;
-    }
-  }
-}
-);
+      allow get: if token.matches('^[a-f0-9]{32}$');
       allow list: if isOwner() && request.query.limit <= 100;
-      allow create: if isOwner() && token.matches('^[a-f0-9]{32} be "YYYY-MM-DD_HHMM" and match the date/start fields.
-    function idMatches(id, d) {
-      return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
-        && d.date is string && d.start is string
-        && d.start.matches('^[0-9]{2}:[0-9]{2}$')
-        && id == d.date + '_' + d.start.replace(':', '');
-    }
-
-    // Public: which slots are taken (no names or phone numbers).
-    match /slots/{id} {
-      allow read: if true;
-
-      // A customer may only create a 'booked' slot together with its booking,
-      // in the same batch. "create" only applies when the slot does not exist yet,
-      // so an already-taken slot can never be overwritten.
-      allow create: if idMatches(id, request.resource.data)
-        && (
-          isOwner()
-          || (
-            request.resource.data.keys().hasOnly(['date', 'start', 'status', 'createdAt'])
-            && request.resource.data.status == 'booked'
-            && request.resource.data.createdAt == request.time
-            && existsAfter(/databases/$(db)/documents/bookings/$(id))
-          )
-        );
-      allow update, delete: if isOwner();
-    }
-
-    // Private: customer details, visible only to the owners.
-    match /bookings/{id} {
-      allow read, update, delete: if isOwner();
-
-      allow create: if idMatches(id, request.resource.data)
-        && !exists(/databases/$(db)/documents/slots/$(id))
-        && getAfter(/databases/$(db)/documents/slots/$(id)).data.status == 'booked'
-        && request.resource.data.keys().hasOnly(['date', 'start', 'name', 'phone', 'players', 'note', 'code', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.players is int
-        && request.resource.data.players >= 1 && request.resource.data.players <= 8
-        && request.resource.data.note is string && request.resource.data.note.size() <= 200
-        && request.resource.data.code is string && request.resource.data.code.size() == 5
-        && request.resource.data.createdAt == request.time;
-    }
-  }
-}
-)
-        && request.resource.data.keys().hasOnly(['table', 'active'])
+      allow create: if isOwner() && token.matches('^[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['table','active'])
         && request.resource.data.table is string
-        && request.resource.data.table.matches('^[A-Za-z0-9-]{1,20} be "YYYY-MM-DD_HHMM" and match the date/start fields.
-    function idMatches(id, d) {
-      return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
-        && d.date is string && d.start is string
-        && d.start.matches('^[0-9]{2}:[0-9]{2}$')
-        && id == d.date + '_' + d.start.replace(':', '');
-    }
-
-    // Public: which slots are taken (no names or phone numbers).
-    match /slots/{id} {
-      allow read: if true;
-
-      // A customer may only create a 'booked' slot together with its booking,
-      // in the same batch. "create" only applies when the slot does not exist yet,
-      // so an already-taken slot can never be overwritten.
-      allow create: if idMatches(id, request.resource.data)
-        && (
-          isOwner()
-          || (
-            request.resource.data.keys().hasOnly(['date', 'start', 'status', 'createdAt'])
-            && request.resource.data.status == 'booked'
-            && request.resource.data.createdAt == request.time
-            && existsAfter(/databases/$(db)/documents/bookings/$(id))
-          )
-        );
-      allow update, delete: if isOwner();
-    }
-
-    // Private: customer details, visible only to the owners.
-    match /bookings/{id} {
-      allow read, update, delete: if isOwner();
-
-      allow create: if idMatches(id, request.resource.data)
-        && !exists(/databases/$(db)/documents/slots/$(id))
-        && getAfter(/databases/$(db)/documents/slots/$(id)).data.status == 'booked'
-        && request.resource.data.keys().hasOnly(['date', 'start', 'name', 'phone', 'players', 'note', 'code', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.players is int
-        && request.resource.data.players >= 1 && request.resource.data.players <= 8
-        && request.resource.data.note is string && request.resource.data.note.size() <= 200
-        && request.resource.data.code is string && request.resource.data.code.size() == 5
-        && request.resource.data.createdAt == request.time;
-    }
-  }
-}
-)
+        && request.resource.data.table.matches('^[A-Za-z0-9-]{1,20}$')
         && request.resource.data.active == true;
       allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
-        && request.resource.data.active == false;
+        && request.resource.data.active is bool;
     }
-
     match /tableOrders/{orderId} {
       function validOrder(d) {
         return d.keys().hasOnly(['uid','token','table','lines','note','status','createdAt'])
           && request.auth != null && d.uid == request.auth.uid
-          && orderId.matches('^[a-f0-9]{32} be "YYYY-MM-DD_HHMM" and match the date/start fields.
-    function idMatches(id, d) {
-      return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
-        && d.date is string && d.start is string
-        && d.start.matches('^[0-9]{2}:[0-9]{2}$')
-        && id == d.date + '_' + d.start.replace(':', '');
-    }
-
-    // Public: which slots are taken (no names or phone numbers).
-    match /slots/{id} {
-      allow read: if true;
-
-      // A customer may only create a 'booked' slot together with its booking,
-      // in the same batch. "create" only applies when the slot does not exist yet,
-      // so an already-taken slot can never be overwritten.
-      allow create: if idMatches(id, request.resource.data)
-        && (
-          isOwner()
-          || (
-            request.resource.data.keys().hasOnly(['date', 'start', 'status', 'createdAt'])
-            && request.resource.data.status == 'booked'
-            && request.resource.data.createdAt == request.time
-            && existsAfter(/databases/$(db)/documents/bookings/$(id))
-          )
-        );
-      allow update, delete: if isOwner();
-    }
-
-    // Private: customer details, visible only to the owners.
-    match /bookings/{id} {
-      allow read, update, delete: if isOwner();
-
-      allow create: if idMatches(id, request.resource.data)
-        && !exists(/databases/$(db)/documents/slots/$(id))
-        && getAfter(/databases/$(db)/documents/slots/$(id)).data.status == 'booked'
-        && request.resource.data.keys().hasOnly(['date', 'start', 'name', 'phone', 'players', 'note', 'code', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.players is int
-        && request.resource.data.players >= 1 && request.resource.data.players <= 8
-        && request.resource.data.note is string && request.resource.data.note.size() <= 200
-        && request.resource.data.code is string && request.resource.data.code.size() == 5
-        && request.resource.data.createdAt == request.time;
-    }
-  }
-}
-)
-          && d.table is string && validTableToken(d.token, d.table)
+          && orderId.matches('^[a-f0-9]{32}$')
+          && d.table is string && validTableToken(d.token,d.table)
           && d.lines is string && d.lines.size() <= 300
-          && d.lines.matches('^[a-z0-9]{1,7}[*](20|1[0-9]|[1-9])(,[a-z0-9]{1,7}[*](20|1[0-9]|[1-9])){0,24} be "YYYY-MM-DD_HHMM" and match the date/start fields.
-    function idMatches(id, d) {
-      return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
-        && d.date is string && d.start is string
-        && d.start.matches('^[0-9]{2}:[0-9]{2}$')
-        && id == d.date + '_' + d.start.replace(':', '');
-    }
-
-    // Public: which slots are taken (no names or phone numbers).
-    match /slots/{id} {
-      allow read: if true;
-
-      // A customer may only create a 'booked' slot together with its booking,
-      // in the same batch. "create" only applies when the slot does not exist yet,
-      // so an already-taken slot can never be overwritten.
-      allow create: if idMatches(id, request.resource.data)
-        && (
-          isOwner()
-          || (
-            request.resource.data.keys().hasOnly(['date', 'start', 'status', 'createdAt'])
-            && request.resource.data.status == 'booked'
-            && request.resource.data.createdAt == request.time
-            && existsAfter(/databases/$(db)/documents/bookings/$(id))
-          )
-        );
-      allow update, delete: if isOwner();
-    }
-
-    // Private: customer details, visible only to the owners.
-    match /bookings/{id} {
-      allow read, update, delete: if isOwner();
-
-      allow create: if idMatches(id, request.resource.data)
-        && !exists(/databases/$(db)/documents/slots/$(id))
-        && getAfter(/databases/$(db)/documents/slots/$(id)).data.status == 'booked'
-        && request.resource.data.keys().hasOnly(['date', 'start', 'name', 'phone', 'players', 'note', 'code', 'createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.players is int
-        && request.resource.data.players >= 1 && request.resource.data.players <= 8
-        && request.resource.data.note is string && request.resource.data.note.size() <= 200
-        && request.resource.data.code is string && request.resource.data.code.size() == 5
-        && request.resource.data.createdAt == request.time;
-    }
-  }
-}
-)
+          && d.lines.matches('^[a-z0-9]{1,7}[*](20|1[0-9]|[1-9])(,[a-z0-9]{1,7}[*](20|1[0-9]|[1-9])){0,24}$')
           && d.note is string && d.note.size() <= 80
           && d.status == 'pending' && d.createdAt == request.time;
       }
-
       allow get: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
       allow list: if isOwner() && request.query.limit <= 100;
       allow create: if validOrder(request.resource.data);
@@ -338,10 +41,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && (
           resource.data.status == 'pending' && request.resource.data.status in ['accepted','declined']
-          || resource.data.status == 'accepted' && request.resource.data.status == 'served'
+          || resource.data.status == 'accepted' && request.resource.data.status in ['preparing','served']
+          || resource.data.status == 'preparing' && request.resource.data.status in ['ready','served']
+          || resource.data.status == 'ready' && request.resource.data.status == 'served'
         );
     }
-
     // Id must be "YYYY-MM-DD_HHMM" and match the date/start fields.
     function idMatches(id, d) {
       return id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$')
