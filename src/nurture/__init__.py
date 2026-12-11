@@ -2,4 +2,4 @@
 
 __app_name__ = "NURTURE"
 __edition__ = "India Community Edition"
-__version__ = "1.4.0"
+__version__ = "1.5.0"

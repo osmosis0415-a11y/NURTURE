@@ -786,3 +786,9 @@ tbody tr:hover { background: #FAF9F6; }
   .pos-lines { max-height: none; }
   .pos-cart-toggle { display: flex; justify-content: center; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; height: 46px; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
 }
+@media (max-width: 860px) {
+  .pos-picker.has-order .pos-tables { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .pos-picker.has-order .pos-table { flex: none; min-width: 84px; }
+  .pos-picker.has-order .pos-row-actions { flex-wrap: nowrap; overflow-x: auto; }
+  .pos-picker.has-order .pos-row-actions .btn { flex: none; }
+}

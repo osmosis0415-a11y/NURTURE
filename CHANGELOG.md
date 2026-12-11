@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0] - 2026-12-11 — Billing, Kitchen & Loyalty (single device)
+
+- **Billing & KOT**: tables (e.g. "T1-T10, P1-P4"), takeaway and delivery orders from the imported menu; item notes; % or ₹ discounts; GST 0/5/12/18% added on top or included, split into CGST/SGST with round-off; kitchen tickets that print only new or cancelled items; bills for 58/80 mm thermal printers with a UPI QR for the exact amount; settle by cash/UPI/card/pay-later; cancel with reason.
+- **Day-end & bills**: net/gross sales, GST, payment modes, top items, cancelled orders; reprint, void with reason, mark pay-later as paid; CSV exports; printed day-end slip; "Send last 7 days to Menu Profit Matrix".
+- **Customers & Loyalty**: guest mobile and WhatsApp consent on bills, points earned and redeemed as discount, segments (regulars, not seen 30+ days, have points, new), WhatsApp offer links for consenting guests, CSV export.
+- **Kitchen screen** (`kitchen.html`): live ticket board with timers and Done buttons, for a second screen on the same computer.
+- **Table QR ordering**: downloadable guest order page with the menu inside; guests send orders by WhatsApp with a code staff paste into Billing; printable table QR cards.
+- POS settings with GSTIN/FSSAI/UPI validation, test print, backup and restore.
+
 ## [1.4.0] - 2026-12-11 — Menu Import & Website-Only
 
 - **Menu Import & Insights (site)**: paste a Petpooja / Zomato / Swiggy menu (Select All → Copy) or a plain "Item - Price" list. NURTURE reads sections, items, prices and out-of-stock labels, flags duplicates and one-item sections, estimates margins by section, suggests combos from real prices, and feeds the Menu Profit Matrix with editable costs and weekly sales. Signature items and average bill can be set from the menu. Saved in the browser only.

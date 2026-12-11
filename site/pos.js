@@ -151,6 +151,8 @@
       table { width: 100%; border-collapse: collapse; } td { vertical-align: top; padding: 1px 0; }
       .note { font-size: .9em; padding-left: 8px; }
       .qr svg { width: 34mm; height: 34mm; }
+      table.items { table-layout: fixed; } table.items td:nth-child(1) { word-break: break-word; }
+      table.items td:nth-child(2) { width: 9mm; } table.items td:nth-child(3) { width: ${w === 58 ? 15 : 18}mm; white-space: nowrap; }
       @media screen { body { margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
     </style></head><body>${inner}</body></html>`;
   }
@@ -231,7 +233,7 @@
         ${bill.customer && bill.customer.name ? `<tr><td colspan="2">Guest: ${esc(bill.customer.name)}</td></tr>` : ""}
       </table>
       <hr>
-      <table>
+      <table class="items">
         <tr class="b"><td>Item</td><td class="r">Qty</td><td class="r">Amt</td></tr>
         ${bill.items
           .map((i) => `<tr><td>${esc(i.name)}<br><span class="note">@ ${inr2(i.price)}</span></td><td class="r">${i.qty}</td><td class="r">${inr2(i.price * i.qty)}</td></tr>`)
@@ -354,7 +356,7 @@
     const o = ui.activeKey && open[ui.activeKey];
 
     const tableGrid = `
-      <div class="pos-tables">${tables
+      <div class="pos-picker ${o ? "has-order" : ""}"><div class="pos-tables">${tables
         .map((t) => {
           const ord = open[`T:${t}`];
           const tot = ord ? totals(ord, db.settings).total : 0;
@@ -368,7 +370,7 @@
         ${others
           .map((x) => `<button type="button" class="btn btn-sm ${ui.activeKey === x.key ? "btn-dark" : ""} pos-open" data-key="${esc(x.key)}">${esc(orderLabel(x))} · ${inr(totals(x, db.settings).total)}</button>`)
           .join("")}
-      </div>`;
+      </div></div>`;
 
     if (!menu.length) {
       return `<div class="note-bar">Import your menu first: open <strong>Menu Import &amp; Insights</strong>, paste your Petpooja/Zomato menu or a simple list like "Masala Dosa - 90", and press Read menu. The billing screen sells from that menu.</div>
