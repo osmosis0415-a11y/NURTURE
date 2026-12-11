@@ -74,7 +74,10 @@
       const inline = line.match(INLINE_PRICE);
       if (inline && /[a-z]/i.test(inline[1]) && !isNoise(inline[1])) {
         const price = toNumber(inline[2]);
-        const nextIsPrice = PRICE_ONLY.test(lines[i + 1] || "");
+        let k = i + 1;
+        while (k < lines.length && !lines[k]) k++;
+        // "Sichuan 65" / "Wok 555" followed by a price line is a dish name, not a price.
+        const nextIsPrice = PRICE_ONLY.test(lines[k] || "");
         if (price >= 5 && price <= 20000 && !nextIsPrice) {
           items.push({ name: inline[1].replace(/[-–:|,@]\s*$/, "").trim(), price, category, outOfStock: false });
           lastNameIdx = i;
@@ -173,12 +176,15 @@
         text: `${drink.name} + ${dessert.name} for ₹${Math.round((total * 0.85) / 5) * 5} (normally ₹${total}). Both are low-cost items, so the discount still leaves a healthy margin.`,
       });
     }
-    const main = inStock.filter((i) => /biryani|pulao/i.test(`${i.category} ${i.name}`)).sort((a, b) => a.price - b.price)[0];
+    const isAddOn = (i) => /\b(extra|add[- ]?on|piece|portion)\b/i.test(i.name);
+    const main = inStock
+      .filter((i) => /\b(biryani|pulao|thali|meals?)\b/i.test(i.name) && !isAddOn(i))
+      .sort((a, b) => a.price - b.price)[0];
     const cooler = cheapest("drink");
     if (main && cooler) {
       ideas.push({
         title: "Lunch meal deal",
-        text: `${main.name} + ${cooler.name} at ₹${Math.round(((main.price + cooler.price) * 0.9) / 5) * 5}. Adds a high-margin drink to the most-ordered main.`,
+        text: `${main.name} + ${cooler.name} at ₹${Math.round(((main.price + cooler.price) * 0.9) / 5) * 5} (normally ₹${main.price + cooler.price}). Adds a high-margin drink to an everyday main.`,
       });
     }
     const premiumDrink = priciest("drink");
