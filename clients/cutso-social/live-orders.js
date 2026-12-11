@@ -33,6 +33,16 @@ export async function orderGuest(table, token) {
         if (snap.exists()) onStatus(snap.data().status)
       })
     },
+    async requestService(kind) {
+      if(!['waiter','water','bill'].includes(kind)) throw new Error('Unknown request')
+      const ref=fs.doc(db,'serviceRequests',token+'_'+user.uid+'_'+kind)
+      try {
+        await fs.setDoc(ref,{uid:user.uid,table,token,kind,status:'pending',createdAt:fs.serverTimestamp()})
+      } catch(error) {
+        const existing=await fs.getDoc(ref).catch(()=>null)
+        if(existing?.data()?.status!=='pending') throw error
+      }
+    },
     async send(lines, note) {
       if (!draft || draft.submitted) draft={id:generateId(),uid:user.uid,lines,note,submitted:false}
       write(draft)
@@ -74,7 +84,26 @@ export async function mountOrderDesk(root) {
   const list=make('div','Checking incoming orders…')
   const details=make('details','')
   details.append(make('summary','Table QR links'),table,create,links)
-  root.replaceChildren(heading,notice,details,list)
+  const services=make('div','Loading service requests…')
+  root.replaceChildren(heading,notice,details,make('h2','Table service requests'),services,list)
+  const stopServices=fs.onSnapshot(fs.query(fs.collection(db,'serviceRequests'),fs.where('status','==','pending'),fs.limit(100)),snap=>{
+    const labels={waiter:'Call waiter',water:'Request water',bill:'Request bill'}
+    services.replaceChildren(...snap.docs.map(doc=>{
+      const d=doc.data(), row=make('article','')
+      row.className='row'
+      const done=make('button','Complete request')
+      done.onclick=async()=>{
+        done.disabled=true
+        try {
+          await fs.updateDoc(doc.ref,{status:'done'})
+          await fs.deleteDoc(doc.ref)
+        } catch(error){notice.textContent=error.message;done.disabled=false}
+      }
+      row.append(make('b','Table '+d.table+' · '+labels[d.kind]),done)
+      return row
+    }))
+    if(!snap.size)services.append(make('p','No pending service requests.'))
+  },error=>services.textContent=error.message)
   create.onclick=async()=>{
     const value=table.value.trim()
     if (!tablePattern.test(value)) {notice.textContent='Enter a table ID such as P4.';return}
@@ -168,7 +197,7 @@ export async function mountOrderDesk(root) {
     }))
     if(!rows.length) list.append(make('p','No active table orders.'))
   },error=>{list.replaceChildren(make('p','Table orders unavailable: '+error.message))})
-  return ()=>{stopLinks();stopOrders();root.replaceChildren()}
+  return ()=>{stopLinks();stopOrders();stopServices();root.replaceChildren()}
 }
 
 export async function loadBillingOrder(id,menu) {
