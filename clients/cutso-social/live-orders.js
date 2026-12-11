@@ -92,6 +92,20 @@ export async function mountOrderDesk(root) {
       const url=tableLink(id,doc.id)
       const link=make('a','Table '+id)
       link.href=url
+      const print=make('button','Print QR')
+      print.onclick=()=>{
+        const qr=row.querySelector('svg')
+        if(!qr){notice.textContent='QR generator unavailable';return}
+        const w=window.open('','_blank')
+        if(!w){notice.textContent='Allow popups to print';return}
+        const title=w.document.createElement('h1')
+        title.textContent='Table '+id
+        w.document.body.append(title,w.document.importNode(qr,true))
+        const hint=w.document.createElement('p')
+        hint.textContent='Scan to view menu and order'
+        w.document.body.append(hint)
+        w.print()
+      }
       const revoke=make('button','Disable link')
       revoke.onclick=()=>fs.updateDoc(doc.ref,{active:false}).catch(error=>{notice.textContent=error.message})
       if(window.qrcode) {
@@ -102,11 +116,11 @@ export async function mountOrderDesk(root) {
         code.innerHTML=qr.createSvgTag({cellSize:3,margin:12,scalable:true})
         row.append(code)
       }
-      row.append(link,' ',revoke)
+      row.append(link,' ',print,' ',revoke)
       return row
     }))
   },error=>{notice.textContent=error.message})
-  const states=['pending','accepted']
+  const states=['pending','accepted','preparing','ready']
   const query=fs.query(fs.collection(db,'tableOrders'),fs.where('status','in',states),fs.limit(100))
   const stopOrders=fs.onSnapshot(query,snap=>{
     const rows=snap.docs.sort((a,b)=>(a.data().createdAt?.seconds || 0)-(b.data().createdAt?.seconds || 0))
@@ -145,7 +159,9 @@ export async function mountOrderDesk(root) {
           billing.href='./billing.html?order='+encodeURIComponent(doc.id)
           actions.append(billing,' ')
         }
-        actions.append(act('Mark served','served'))
+        if(order.status==='accepted') actions.append(act('Start preparing','preparing'))
+        if(order.status==='preparing') actions.append(act('Mark ready','ready'))
+        if(order.status==='ready') actions.append(act('Mark served','served'))
       }
       card.append(body,actions)
       return card
@@ -159,7 +175,7 @@ export async function loadBillingOrder(id,menu) {
   const {fs,db}=await firebase()
   const snap=await fs.getDoc(fs.doc(db,'tableOrders',id))
   const order=snap.data()
-  if(!order || !['accepted','served'].includes(order.status)) throw new Error('Accept the order before opening it in Billing.')
+  if(!order || !['accepted','preparing','ready','served'].includes(order.status)) throw new Error('Accept the order before opening it in Billing.')
   const items=order.lines.split(',').map((line,index)=>{
     const [key,qty]=line.split('*')
     const item=menu.find(candidate=>candidate.id===key)
