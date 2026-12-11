@@ -1,0 +1,63 @@
+# NURTURE — Handoff & Roadmap (keep this file current)
+
+Anyone (or any AI session) continuing this project: read this file first, then `git log`.
+Update the checklists and "Next step" at the end of every work session.
+
+## What NURTURE is
+Free marketing + operations toolkit for small Indian cafés and restaurants (first pilot: Cutso Social, Pragathi Nagar, Nizamabad).
+Everything runs on the website — nothing to install.
+
+- Live site (quick tools, plain JS): https://osmosis0415-a11y.github.io/NURTURE/ — source `site/`
+- Full Python app in the browser (Streamlit via stlite): https://osmosis0415-a11y.github.io/NURTURE/app/ — built from `src/nurture/` by `scripts/build_browser_app.py` in `.github/workflows/pages.yml`
+- Deploy: every push to `main` publishes `site/` to GitHub Pages (about 1–2 minutes). CI runs `pytest`.
+
+## Site structure (`site/`)
+| File | Purpose |
+| --- | --- |
+| `index.html` | App shell: top bar, sidebar nav (`data-tab=…`), `#tabContent` |
+| `engine.js` | `window.NurtureEngine`: demo venues, strategy pack, calculators, printables |
+| `menu.js` | `window.NurtureMenu`: parse pasted Petpooja/Zomato/Swiggy menus, menu insights |
+| `app.js` | Controller: venues in localStorage, tab views (`renderXView` / `bindXView`), routing in `render()` |
+| `pos.js` | Billing (POS), KOT, day-end, customers & loyalty — `window.NurturePOS` (in progress) |
+| `vendor/qrcode.js` | QR code generator (MIT, Kazuhiko Arase) for UPI QR on bills and table QR cards |
+| `styles.css` | Design tokens (`--accent`, `--ink`, …) and shared classes (`panel`, `btn`, `field`, `subnav`, `stat-strip`, `note-bar`, `tag`) |
+
+Data model: each venue is an object in `localStorage["nurture_india_venues_v1"]`; imported menu is `venue.menu = [{name, price, category, outOfStock, cost, sold}]`.
+POS data per venue: `localStorage["nurture_pos_v1_<venueId>"]`.
+
+## Decisions made with the owner (Sriram)
+- Website-only; no local install, no Docker.
+- Everything free for now (Cutso is the first case study).
+- POS is **single-device for now** (no cloud). Firebase is available later for multi-device (QR ordering live, kitchen screen on another device, court booking).
+- Keep Petpooja-style features but build in stages; NURTURE's edge = advice on top of the numbers.
+
+## Roadmap / status
+### Stage 1 — Billing (POS) — IN PROGRESS
+- [ ] Settings: legal name, address, GSTIN, FSSAI, GST rate, prices incl./excl. GST, tables, UPI ID, bill footer, printer width 58/80 mm
+- [ ] Order screen: dine-in tables / takeaway / delivery, menu search + sections + veg, qty, item notes, discount
+- [ ] KOT print (only items not yet sent), bill print with UPI QR, settle (cash/UPI/card), cancel with reason
+- [ ] Bill history: reprint, void with reason
+- [ ] Day-end report: totals, taxes, payment modes, top items, CSV export, print summary
+- [ ] Send last-7-days item sales to the Menu Profit Matrix
+- [ ] Backup / restore POS data (JSON)
+
+### Stage 2 — Table QR ordering + kitchen screen (single-device version)
+- [ ] `kitchen.html`: live KOT board for a second screen on the same computer/browser
+- [ ] Downloadable QR order page (menu embedded) + printable table QR cards; customer sends order on WhatsApp with an order code
+- [ ] POS: paste order code → items added to that table
+- [ ] Later (needs Firebase): live orders from phones, kitchen screen on another device
+
+### Stage 3 — Stock & recipes — NOT STARTED (owner deferred)
+
+### Stage 4 — Customers & loyalty
+- [ ] Phone + name + WhatsApp consent on the bill
+- [ ] Customer list: visits, spend, last visit, points
+- [ ] Points earn / redeem as discount
+- [ ] Segments: regulars, lapsed 30+ days; WhatsApp offer links; CSV export
+
+### Cutso Social (client, kept out of this public repo)
+- Website + pickleball court booking (Firebase) built; delivered to Sriram as `cutso-social-site.zip`. Waiting for: Firebase web config, staff Google email(s), court hours, slot length, price, WhatsApp number, owners' approval before publishing.
+- Menu findings to share with owners: two chicken dishes marked veg, 23 items out of stock, duplicate "Karivepaku Boti Vepudu", spelling mistakes.
+
+## Next step
+Build Stage 1 in `site/pos.js` and wire a "Billing" nav tab in `index.html` / `app.js`.
