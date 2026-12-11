@@ -75,6 +75,24 @@ function showStatus(status){
           statusEl.textContent="Retry to recover your last order.";
         }
         live.watch(showStatus);
+        const service=document.createElement('div');
+        service.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px';
+        const feedback=document.createElement('p');
+        feedback.setAttribute('role','status');
+        for(const [kind,label] of [['waiter','Call waiter'],['water','Request water'],['bill','Request bill']]){
+          const btn=document.createElement('button');
+          btn.type='button';btn.textContent=label;
+          btn.style.cssText='padding:10px;border:1px solid #ccc;border-radius:9px;background:white;font:inherit';
+          btn.onclick=async()=>{
+            btn.disabled=true;
+            try{await live.requestService(kind);feedback.textContent=label+' — request sent to staff.'}
+            catch(error){feedback.textContent='Unable to confirm request. Please ask staff directly.'}
+            finally{btn.disabled=false}
+          };
+          service.append(btn);
+        }
+        service.append(feedback);
+        statusEl.after(service);
       } else statusEl.textContent="Scan your table QR to order.";
     } catch(error){statusEl.textContent="Online ordering is temporarily unavailable.";}
   } else if(w.length===10){D.wa="91"+w;canOrder=true;}
