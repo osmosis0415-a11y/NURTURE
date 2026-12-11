@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nurture"
+version = "1.0.0"
+description = "Free & open-source automated AI marketing strategist, high-cost expense replacer, and growth academy for small F&B and hospitality businesses."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Nurture Open-Source Contributors" }
+]
+keywords = [
+    "hospitality",
+    "restaurant",
+    "marketing",
+    "small-business",
+    "ai-agents",
+    "open-source",
+    "fastapi",
+    "streamlit",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial",
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "streamlit>=1.40.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "apscheduler>=3.10.4",
+    "python-dotenv>=1.0.1",
+    "httpx>=0.27.0",
+    "pandas>=2.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[project.scripts]
+nurture = "nurture.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/osmosis0415-a11y/NURTURE"
+Repository = "https://github.com/osmosis0415-a11y/NURTURE"
+Issues = "https://github.com/osmosis0415-a11y/NURTURE/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

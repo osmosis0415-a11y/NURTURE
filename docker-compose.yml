@@ -1,0 +1,28 @@
+services:
+  nurture-dashboard:
+    build: .
+    container_name: nurture-dashboard
+    ports:
+      - "8501:8501"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+    command: ["nurture", "dashboard", "--host", "0.0.0.0", "--port", "8501", "--headless"]
+    restart: unless-stopped
+
+  nurture-api:
+    build: .
+    container_name: nurture-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+      - ./outputs:/app/outputs
+    command: ["nurture", "api", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
