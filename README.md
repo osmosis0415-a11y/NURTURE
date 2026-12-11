@@ -38,12 +38,16 @@ Built for India's independent family restaurants, chai & filter-kaapi cafes, clo
    - Weekly autopilot: with no always-on server, a scheduled week's pack is generated the next time the app is opened after the scheduled time.
    - First load downloads about 30 MB (20–60 s on mobile data); later visits are faster. Built by `scripts/build_browser_app.py` in the Pages workflow.
 
-3. **Optional Local Python Package, CLI & FastAPI Automation (`src/nurture/`):**
-   ```bash
-   pip install -e .
-   nurture doctor
-   nurture deliver --business-id 1     # Exports 7-file zipped Company Delivery Pack
-   nurture autopilot --all             # Automated weekly playbooks & CSV calendars
-   nurture api --reload                # Local REST API + APScheduler
-   ```
-   Supports 100% free local AI via [Ollama](https://ollama.com) (`LLM_PROVIDER=ollama`) as well as completely offline operation (`LLM_PROVIDER=demo`).
+3. **Nothing to install.** Everything — strategy, calendar, menu import, calculators, printables, the delivery pack and the weekly autopilot — runs on the website. There is no app to download and no Python, Docker or server to set up.
+
+### Import your real menu (Petpooja, Zomato, Swiggy or a plain list)
+Open **Menu Import & Insights** on the site, then:
+1. Open your menu link (for example your Petpooja table-QR / online-order page), scroll to the bottom once, **Select All → Copy**.
+2. Paste into NURTURE and press **Read menu**.
+3. NURTURE lists every section, item and price, flags out-of-stock and duplicate items, suggests combos from your real prices, and lets you type weekly sales to feed the Menu Profit Matrix. Nothing is uploaded.
+
+### Free AI (optional)
+In the full app (`/app/`) pick **gemini** or **groq** in the sidebar and paste your own free key from Google AI Studio or Groq. It is used only in that browser session. The default engine works offline with no key.
+
+### For contributors
+The website is built from this repo by GitHub Actions on every push to `main`: `site/` is the quick-tools page and `scripts/build_browser_app.py` packages `src/nurture/` into `site/app/`. Run the tests with `pip install -e ".[dev]" && pytest`.

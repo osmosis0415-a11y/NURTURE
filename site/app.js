@@ -149,6 +149,9 @@
     } else if (state.activeTab === "expenses") {
       container.innerHTML = renderExpensesView(v);
       bindExpensesView(v);
+    } else if (state.activeTab === "menu") {
+      container.innerHTML = renderMenuView(v);
+      bindMenuView(v);
     } else if (state.activeTab === "toolkit") {
       container.innerHTML = renderToolkitView(v, pack);
       bindToolkitView(v);
@@ -482,6 +485,9 @@
   /* 4. Commission & Margin Tools (Segmented Sub-Navigation)                 */
   /* ----------------------------------------------------------------------- */
   function getMenuItemsFor(v) {
+    // Items imported on the Menu tab with weekly sales filled in take priority.
+    const imported = (v.menu || []).filter((i) => !i.outOfStock && Number(i.sold) > 0);
+    if (imported.length) return imported;
     if (!state.menuItemsByVenue[v.id]) {
       const sig = v.signatureItems || ["Signature Main", "House Drink", "Classic Favourite"];
       const avg = Number(v.averageCheck) || 650;
@@ -493,6 +499,195 @@
       ];
     }
     return state.menuItemsByVenue[v.id];
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* Menu Import & Insights (paste a Petpooja / Zomato / Swiggy menu)        */
+  /* ----------------------------------------------------------------------- */
+  function renderMenuView(v) {
+    const M = window.NurtureMenu;
+    const header = `
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">Your Real Menu</div>
+          <h1 class="page-title">Menu Import &amp; Insights</h1>
+          <p class="page-subtitle">Paste your online menu once. NURTURE reads every item and price, spots problems, suggests combos, and feeds the Menu Profit Matrix.</p>
+        </div>
+      </div>`;
+
+    const importPanel = `
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">${v.menu && v.menu.length ? "Replace menu" : "Import your menu"}</h2>
+            <p class="panel-desc">Works with Petpooja table-QR / online-order pages, Zomato, Swiggy, or any list like "Masala Dosa - 90".</p>
+          </div>
+        </div>
+        <ol class="clean-list" style="margin-bottom:12px;">
+          <li>Open your menu link on your phone or computer (for example your Petpooja QR-order page).</li>
+          <li>Scroll to the bottom once so every section loads, then <strong>Select All</strong> and <strong>Copy</strong>.</li>
+          <li>Paste below and press <strong>Read menu</strong>. Nothing is uploaded; it stays in this browser.</li>
+        </ol>
+        <div class="field"><label for="menuPaste">Pasted menu</label>
+          <textarea id="menuPaste" rows="8" placeholder="COFFEE BAR (18)&#10;Kaapi Latte&#10;₹ 95.00&#10;&#10;or simply:&#10;Masala Dosa - 90&#10;Filter Coffee - 30"></textarea>
+        </div>
+        <button id="menuReadBtn" class="btn btn-primary btn-sm" type="button">Read menu</button>
+        <span id="menuReadMsg" style="margin-left:10px;color:var(--ink-muted);font-size:13px;"></span>
+      </div>`;
+
+    if (!v.menu || !v.menu.length) return header + importPanel;
+
+    const a = M.analyzeMenu(v.menu);
+    const cur = v.currency || "₹";
+    const money = (n) => E.formatMoney(n, cur);
+    const soldCount = v.menu.filter((i) => Number(i.sold) > 0).length;
+
+    return `${header}
+      <div class="stat-strip cols-4">
+        <div class="stat-cell"><div class="stat-label">Items</div><div class="stat-value">${a.itemCount}</div><div class="stat-meta">${a.inStockCount} available · ${a.categoryCount} sections</div></div>
+        <div class="stat-cell"><div class="stat-label">Price Range</div><div class="stat-value">${money(a.minPrice)}–${money(a.maxPrice)}</div><div class="stat-meta">Middle price ${money(a.medianPrice)}</div></div>
+        <div class="stat-cell"><div class="stat-label">Rough Bill / Person</div><div class="stat-value">${money(a.estAvgBillPerPerson)}</div><div class="stat-meta">Saved avg bill: ${money(v.averageCheck)}</div></div>
+        <div class="stat-cell"><div class="stat-label">Out of Stock</div><div class="stat-value ${a.outOfStock.length ? "negative" : ""}">${a.outOfStock.length}</div><div class="stat-meta">${soldCount} items have weekly sales</div></div>
+      </div>
+
+      ${a.warnings.map((w) => `<div class="note-bar negative">${E.escHtml(w)}</div>`).join("")}
+
+      <div class="panel">
+        <div class="panel-header"><div><h2 class="panel-title">Ideas from your menu</h2><p class="panel-desc">Built from your real items and prices.</p></div></div>
+        ${a.ideas.map((i) => `<div class="kv-row"><div class="kv-key">${E.escHtml(i.title)}</div><div>${E.escHtml(i.text)}</div></div>`).join("") || "<p>Add drinks and desserts to get combo ideas.</p>"}
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div><h2 class="panel-title">Sections</h2><p class="panel-desc">Estimated margin uses typical Indian food-cost levels. Edit item costs below for accuracy.</p></div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Section</th><th class="num">Items</th><th class="num">Out of stock</th><th class="num">Price range</th><th class="num">Est. margin</th></tr></thead>
+          <tbody>${a.categories
+            .map((c) => `<tr><td><strong>${E.escHtml(c.name)}</strong></td><td class="num">${c.count}</td><td class="num">${c.outOfStock || ""}</td><td class="num">${c.max ? `${money(c.min)}–${money(c.max)}` : "—"}</td><td class="num">${c.estMarginPct}%</td></tr>`)
+            .join("")}</tbody>
+        </table></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Items, costs &amp; weekly sales</h2>
+            <p class="panel-desc">Cost is pre-filled as an estimate. Type weekly units sold (from your Petpooja item-wise sales report) for the items you know; those go into the Menu Profit Matrix. Tick up to 3 signature items.</p>
+          </div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Signature</th><th>Item</th><th>Section</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Wk sold</th></tr></thead>
+          <tbody>${v.menu
+            .map((it, idx) => `
+              <tr${it.outOfStock ? ' style="opacity:0.5;"' : ""}>
+                <td><input type="checkbox" class="mi-sig" data-idx="${idx}" ${(v.signatureItems || []).includes(it.name) ? "checked" : ""} ${it.outOfStock ? "disabled" : ""} aria-label="Signature item"/></td>
+                <td><strong>${E.escHtml(it.name)}</strong>${it.outOfStock ? ' <span class="tag dog">Out of stock</span>' : ""}</td>
+                <td>${E.escHtml(it.category)}</td>
+                <td class="num">${money(it.price)}</td>
+                <td class="num"><input type="number" min="0" class="mi-cost" data-idx="${idx}" value="${Number(it.cost) || 0}" style="width:78px;" aria-label="Cost"/></td>
+                <td class="num"><input type="number" min="0" class="mi-sold" data-idx="${idx}" value="${Number(it.sold) || ""}" placeholder="0" style="width:70px;" aria-label="Weekly units sold" ${it.outOfStock ? "disabled" : ""}/></td>
+              </tr>`)
+            .join("")}</tbody>
+        </table></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button id="menuToMatrixBtn" class="btn btn-primary btn-sm" type="button">Open Menu Profit Matrix</button>
+          <button id="menuAvgBillBtn" class="btn btn-sm" type="button">Use ${money(a.estAvgBillPerPerson)} as avg bill</button>
+          <button id="menuCsvBtn" class="btn btn-sm" type="button">Download menu (.csv)</button>
+          <button id="menuClearBtn" class="btn btn-ghost btn-sm" type="button">Remove imported menu</button>
+        </div>
+      </div>
+      ${importPanel}`;
+  }
+
+  function bindMenuView(v) {
+    const M = window.NurtureMenu;
+    const readBtn = document.getElementById("menuReadBtn");
+    if (readBtn) {
+      readBtn.onclick = () => {
+        const text = document.getElementById("menuPaste").value;
+        const parsed = M.parseMenuText(text);
+        if (parsed.length < 2) {
+          document.getElementById("menuReadMsg").textContent =
+            "Could not find items with prices. Copy the whole menu page (Select All) and try again.";
+          return;
+        }
+        const previous = {};
+        (v.menu || []).forEach((i) => (previous[i.name.toLowerCase()] = i));
+        v.menu = parsed.map((i) => {
+          const old = previous[i.name.toLowerCase()];
+          return {
+            ...i,
+            cost: old ? old.cost : Math.round(i.price * M.estimateCostPct(i)),
+            sold: old ? old.sold : 0,
+          };
+        });
+        saveVenues();
+        showToast(`Read ${parsed.length} items from your menu`);
+        render();
+      };
+    }
+    if (!v.menu || !v.menu.length) return;
+
+    const save = () => saveVenues();
+    document.querySelectorAll(".mi-cost").forEach((el) => {
+      el.onchange = () => {
+        v.menu[Number(el.dataset.idx)].cost = Math.max(0, Number(el.value) || 0);
+        save();
+      };
+    });
+    document.querySelectorAll(".mi-sold").forEach((el) => {
+      el.onchange = () => {
+        v.menu[Number(el.dataset.idx)].sold = Math.max(0, Number(el.value) || 0);
+        save();
+      };
+    });
+    document.querySelectorAll(".mi-sig").forEach((el) => {
+      el.onchange = () => {
+        const name = v.menu[Number(el.dataset.idx)].name;
+        let sig = (v.signatureItems || []).filter((n) => v.menu.some((i) => i.name === n));
+        if (el.checked) {
+          if (sig.length >= 3) {
+            el.checked = false;
+            showToast("Pick up to 3 signature items");
+            return;
+          }
+          sig.push(name);
+        } else {
+          sig = sig.filter((n) => n !== name);
+        }
+        v.signatureItems = sig.length ? sig : v.signatureItems;
+        save();
+        showToast("Signature items updated — the plan and calendar now use them");
+      };
+    });
+    document.getElementById("menuToMatrixBtn").onclick = () => {
+      if (!v.menu.some((i) => Number(i.sold) > 0)) {
+        showToast("Type weekly units sold for a few items first");
+        return;
+      }
+      state.activeTab = "expenses";
+      state.expensesSub = "menu";
+      render();
+      window.scrollTo(0, 0);
+    };
+    document.getElementById("menuAvgBillBtn").onclick = () => {
+      v.averageCheck = M.analyzeMenu(v.menu).estAvgBillPerPerson;
+      save();
+      showToast("Average bill updated");
+      render();
+    };
+    document.getElementById("menuCsvBtn").onclick = () => {
+      const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
+      const rows = [["Section", "Item", "Price", "Cost", "Weekly sold", "Out of stock"]].concat(
+        v.menu.map((i) => [i.category, i.name, i.price, i.cost, i.sold || 0, i.outOfStock ? "yes" : ""])
+      );
+      downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_menu.csv`, rows.map((r) => r.map(esc).join(",")).join("\n"), "text/csv");
+    };
+    document.getElementById("menuClearBtn").onclick = () => {
+      if (!confirm("Remove the imported menu for this venue?")) return;
+      v.menu = [];
+      save();
+      render();
+    };
   }
 
   function renderExpensesView(v) {
@@ -712,7 +907,13 @@
         `;
         document.querySelectorAll(".rm-menu-btn").forEach((b) => {
           b.onclick = () => {
-            items.splice(Number(b.dataset.idx), 1);
+            const it = items[Number(b.dataset.idx)];
+            if (v.menu && v.menu.includes(it)) {
+              it.sold = 0; // imported menu item: drop it from the analysis, keep it on the menu
+              saveVenues();
+            } else {
+              items.splice(Number(b.dataset.idx), 1);
+            }
             renderMatrix();
           };
         });
@@ -727,7 +928,13 @@
           showToast("Enter item name and positive price");
           return;
         }
-        getMenuItemsFor(v).push({ name, price, cost, sold });
+        const usingImported = (v.menu || []).some((i) => !i.outOfStock && Number(i.sold) > 0);
+        if (usingImported) {
+          v.menu.push({ name, price, cost, sold, category: "Added manually", outOfStock: false });
+          saveVenues();
+        } else {
+          getMenuItemsFor(v).push({ name, price, cost, sold });
+        }
         document.getElementById("m_name").value = "";
         renderMatrix();
         showToast(`Added ${name}`);

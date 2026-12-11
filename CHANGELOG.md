@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.0] - 2026-12-11 — Menu Import & Website-Only
+
+- **Menu Import & Insights (site)**: paste a Petpooja / Zomato / Swiggy menu (Select All → Copy) or a plain "Item - Price" list. NURTURE reads sections, items, prices and out-of-stock labels, flags duplicates and one-item sections, estimates margins by section, suggests combos from real prices, and feeds the Menu Profit Matrix with editable costs and weekly sales. Signature items and average bill can be set from the menu. Saved in the browser only.
+- **Website-only**: removed Docker and local start scripts; README and delivery guide now describe the website as the only way to use NURTURE.
+
 ## [1.3.0] - 2026-12-11 — Full Python App in the Browser
 
 - **Full NURTURE app on GitHub Pages (`/app/`)**: the real Streamlit dashboard and `nurture` package now run entirely in the browser via stlite (Pyodide/WebAssembly) — all 7 modules, 7-file delivery pack `.zip`, run history, and weekly autopilot. Built by `scripts/build_browser_app.py` in the Pages workflow.
