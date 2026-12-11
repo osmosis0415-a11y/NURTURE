@@ -1236,7 +1236,8 @@
           <p class="page-subtitle">Changes recalculate your 30-day roadmap, content calendar, WhatsApp scripts, and printables immediately. Stored only on your device.</p>
         </div>
         <div class="page-actions">
-          ${isNew ? `<button id="cancelNewBtn" class="btn btn-sm" type="button">Cancel</button>` : ""}
+          ${isNew ? `<button id="cancelNewBtn" class="btn btn-sm" type="button">Cancel</button>` : `<button id="exportVenueBtn" class="btn btn-sm" type="button">Export venue file</button>`}
+          <label class="btn btn-sm" style="cursor:pointer">Import venue file<input type="file" id="importVenueFile" accept=".json,application/json" hidden /></label>
         </div>
       </div>
 
@@ -1288,7 +1289,51 @@
     `;
   }
 
+  /* Venue files: hand a fully set-up venue (profile, menu, POS settings, customers) to an
+     owner's phone, or load a client's setup without putting their data on the public site. */
+  function exportVenueFile(v) {
+    const pos = window.NurturePOS ? window.NurturePOS.loadPos(v) : null;
+    const file = { nurtureVenueFile: 1, exportedAt: new Date().toISOString(), venue: v, pos };
+    downloadFile(`${v.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_nurture_venue.json`, JSON.stringify(file), "application/json");
+  }
+
+  async function importVenueFile(file) {
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch (_) {
+      showToast("That file is not a NURTURE venue file");
+      return;
+    }
+    const v = data && data.venue;
+    if (!data || data.nurtureVenueFile !== 1 || !v || !v.id || !v.name) {
+      showToast("That file is not a NURTURE venue file");
+      return;
+    }
+    const idx = state.venues.findIndex((x) => x.id === v.id);
+    if (idx >= 0 && !confirm(`${v.name} is already on this device. Replace it with the file's version?`)) return;
+    if (idx >= 0) state.venues[idx] = v;
+    else state.venues.push(v);
+    if (data.pos && window.NurturePOS) {
+      const existing = window.NurturePOS.loadPos(v);
+      const hasData = existing.bills.length || Object.keys(existing.open).length;
+      if (!hasData || confirm("Also replace this venue's bills and billing settings with the file's?")) {
+        window.NurturePOS.savePos(v, data.pos);
+      }
+    }
+    state.activeId = v.id;
+    state.isAddingNew = false;
+    state.activeTab = "strategy";
+    saveVenues();
+    showToast(`Loaded ${v.name}`);
+    render();
+  }
+
   function bindProfileView() {
+    const exp = document.getElementById("exportVenueBtn");
+    if (exp) exp.onclick = () => exportVenueFile(activeVenue());
+    const imp = document.getElementById("importVenueFile");
+    if (imp) imp.onchange = (e) => { if (e.target.files[0]) importVenueFile(e.target.files[0]); };
     const cancelBtn = document.getElementById("cancelNewBtn");
     if (cancelBtn) cancelBtn.onclick = () => { state.isAddingNew = false; render(); };
 
