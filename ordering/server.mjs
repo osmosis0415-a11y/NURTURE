@@ -9,6 +9,21 @@ const secret = process.env.NURTURE_SECRET || (demo ? 'local-demo-only' : '')
 const password = process.env.NURTURE_STAFF_PASSWORD || (demo ? 'demo' : '')
 const tables = (process.env.NURTURE_TABLES || (demo ? 'P4,P5' : '')).split(',').map(x => x.trim()).filter(Boolean)
 const menu = JSON.parse(readFileSync(process.env.NURTURE_MENU || new URL('./menu.json', import.meta.url), 'utf8'))
+const courtPages = JSON.parse(process.env.NURTURE_COURTS || (demo ? '{"court-1":"Pickleball Court"}' : '{}'))
+const hours = process.env.NURTURE_COURT_HOURS || (demo ? '07:00-22:00' : '')
+const duration = Number(process.env.NURTURE_COURT_MINUTES || 60)
+const maxDays = Number(process.env.NURTURE_COURT_BOOKING_DAYS || 7)
+const minutes = time => Number(time.slice(0,2))*60 + Number(time.slice(3))
+const [opening,closing] = hours.split('-').map(minutes)
+if (!courtPages || Array.isArray(courtPages) || typeof courtPages !== 'object' ||
+    Object.entries(courtPages).some(([id,name]) => !/^[a-z0-9-]{1,20}$/i.test(id) ||
+      typeof name !== 'string' || !name.trim() || name.length > 80) ||
+    Object.keys(courtPages).length && (!/^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$/.test(hours) ||
+      !Number.isInteger(duration) || duration < 15 || duration > closing-opening ||
+      !Number.isInteger(maxDays) || maxDays < 1 || maxDays > 30)) {
+  throw new Error('Invalid pickleball court configuration')
+}
+const courtPage = readFileSync(new URL('./courts.html', import.meta.url))
 const page = readFileSync(new URL('./index.html', import.meta.url))
 if (!tables.length || tables.some(x => !/^[a-z0-9-]{1,20}$/i.test(x)) ||
     !demo && (secret.length < 32 || password.length < 16 || !process.env.NURTURE_DB || !process.env.NURTURE_MENU)) {
@@ -27,6 +42,58 @@ db.exec(`PRAGMA journal_mode=WAL;
     items TEXT NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
     placed TEXT NOT NULL, updated TEXT NOT NULL, UNIQUE(table_id, request_id)
   );`)
+db.exec(`CREATE TABLE IF NOT EXISTS court_bookings (
+  id TEXT PRIMARY KEY, request_id TEXT NOT NULL UNIQUE, court TEXT NOT NULL,
+  starts TEXT NOT NULL, ends TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending'
+);
+CREATE INDEX IF NOT EXISTS court_booking_slots ON court_bookings(court, starts, ends)
+  WHERE status IN ('pending','confirmed');`)
+const courtFind = db.prepare('SELECT * FROM court_bookings WHERE id=?')
+const courtRetry = db.prepare('SELECT * FROM court_bookings WHERE request_id=?')
+const courtOverlap = db.prepare("SELECT 1 FROM court_bookings WHERE court=? AND status IN ('pending','confirmed') AND starts<? AND ends>?")
+const courtInsert = db.prepare('INSERT INTO court_bookings(id,request_id,court,starts,ends) VALUES(?,?,?,?,?)')
+const courtQueue = db.prepare("SELECT * FROM court_bookings WHERE starts>? ORDER BY starts")
+const courtChange = db.prepare("UPDATE court_bookings SET status=? WHERE id=? AND status=? AND starts>?")
+const courtView = ({id,court,starts,ends,status}) => ({id,court,name:courtPages[court] || court,starts,ends,status})
+const localDate = ms => new Date(ms + 330*60000).toISOString().slice(0,10)
+function courtSlots(date, now) {
+  const lastDate = localDate(now + (maxDays-1)*86400000)
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      date < localDate(now) || date > lastDate) throw fail(400,'Choose a date in the booking window')
+  const midnight = Date.parse(date+'T00:00:00+05:30')
+  if (!Number.isFinite(midnight) || localDate(midnight) !== date) throw fail(400,'Invalid booking date')
+  const slots = []
+  for (let start = opening; start + duration <= closing; start += duration) {
+    if (midnight + start*60000 <= now) continue
+    slots.push({starts:new Date(midnight+start*60000).toISOString(),ends:new Date(midnight+(start+duration)*60000).toISOString()})
+  }
+  return slots
+}
+function reserveCourt(data) {
+  if (typeof data.requestId !== 'string' || !uuid.test(data.requestId)) throw fail(400,'Missing request ID')
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const existing = courtRetry.get(data.requestId)
+    if (existing) {
+      db.exec('COMMIT')
+      return {status:200,booking:courtView(existing)}
+    }
+    if (typeof data.court !== 'string' || !Object.hasOwn(courtPages,data.court) || typeof data.starts !== 'string') throw fail(400,'Choose a court and slot')
+    const start = Date.parse(data.starts)
+    if (!Number.isFinite(start)) throw fail(400,'Invalid start time')
+    const slot = courtSlots(localDate(start),Date.now()).find(s=>s.starts===data.starts)
+    if (!slot) throw fail(400,'Choose an upcoming slot')
+    if (courtOverlap.get(data.court,slot.ends,slot.starts)) throw fail(409,'This slot has just been taken')
+    const id = randomUUID()
+    courtInsert.run(id,data.requestId,data.court,slot.starts,slot.ends)
+    const booking = courtView(courtFind.get(id))
+    db.exec('COMMIT')
+    return {status:201,booking}
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
 const find = db.prepare('SELECT * FROM orders WHERE id=?')
 const byRequest = db.prepare('SELECT * FROM orders WHERE table_id=? AND request_id=?')
 const insert = db.prepare('INSERT INTO orders(id,table_id,request_id,items,total,placed,updated) VALUES(?,?,?,?,?,?,?) ON CONFLICT(table_id,request_id) DO NOTHING')
@@ -76,10 +143,46 @@ export async function handleRequest(req,res) {
     const url = new URL(req.url,'http://localhost')
     const path = url.pathname
     const method = req.method
-    const isStaff = path === '/staff' || path.startsWith('/api/staff/')
+    const isStaff = path === '/staff' || path === '/staff/courts' || path.startsWith('/api/staff/')
     if (isStaff && !equal(req.headers.authorization || '',staffAuth)) {
       res.setHeader('WWW-Authenticate','Basic realm="NURTURE Staff", charset="UTF-8"')
       return json(401,{error:'Staff sign-in required'})
+    }
+    if (method === 'GET' && ['/courts','/staff/courts'].includes(path)) {
+      res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'})
+      return res.end(courtPage)
+    }
+    if (method === 'GET' && path === '/api/courts') {
+      const now = Date.now()
+      const dates = Array.from({length:maxDays},(_,i)=>localDate(now+i*86400000))
+      const date = url.searchParams.get('date') || dates[0]
+      const slots = courtSlots(date,now)
+      return json(200,{date,dates,courts:Object.entries(courtPages).map(([id,name])=>({
+        id,name,slots:slots.filter(slot=>!courtOverlap.get(id,slot.ends,slot.starts))
+      }))})
+    }
+    if (method === 'POST' && path === '/api/court-bookings') {
+      const result = reserveCourt(await body(req))
+      return json(result.status,result.booking)
+    }
+    if (method === 'GET' && path.startsWith('/api/court-bookings/')) {
+      const booking = courtFind.get(path.split('/').at(-1))
+      if (!booking) throw fail(404,'Booking not found')
+      return json(200,courtView(booking))
+    }
+    if (method === 'GET' && path === '/api/staff/courts') {
+      return json(200,{bookings:courtQueue.all(new Date().toISOString()).map(courtView)})
+    }
+    if (method === 'POST' && path.startsWith('/api/staff/courts/')) {
+      const {status} = await body(req)
+      const booking = courtFind.get(path.split('/').at(-1))
+      if (!booking) throw fail(404,'Booking not found')
+      const previous = {confirmed:'pending',declined:'pending',cancelled:'confirmed'}
+      if (!Object.hasOwn(previous,status)) throw fail(400,'Invalid booking status')
+      if (booking.status !== status && !courtChange.run(status,booking.id,previous[status],new Date().toISOString()).changes) {
+        throw fail(409,'This booking can no longer be updated')
+      }
+      return json(200,courtView(courtFind.get(booking.id)))
     }
     if (method === 'GET' && path === '/health') return json(200,{ok:true})
     if (method === 'GET' && ['/', '/staff'].includes(path)) {
