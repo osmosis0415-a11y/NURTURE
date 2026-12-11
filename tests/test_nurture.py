@@ -22,7 +22,7 @@ from nurture.models import BusinessProfileCreate
 def test_package_metadata_and_indian_seeding(tmp_path: Path) -> None:
     assert __app_name__ == "NURTURE"
     assert __edition__ == "India Community Edition"
-    assert __version__ == "1.2.0"
+    assert __version__ == "1.3.0"
     assert format_indian_currency(125000, "₹") == "₹1,25,000"
 
     db = Database(db_path=tmp_path / "nurture.db")
@@ -97,7 +97,7 @@ def test_fastapi_india_endpoints_end_to_end(tmp_path: Path) -> None:
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json()["app"] == "NURTURE"
-        assert health.json()["version"] == "1.2.0"
+        assert health.json()["version"] == "1.3.0"
 
         create_payload = BusinessProfileCreate(
             name="Chai & Chaat Junction",
@@ -154,3 +154,29 @@ def test_fastapi_india_endpoints_end_to_end(tmp_path: Path) -> None:
         )
         assert comm_resp.status_code == 200
         assert comm_resp.json()["annual_fee_lost"] == 672000.0
+
+
+def test_browser_app_build_and_autopilot_slot(tmp_path: Path) -> None:
+    """The GitHub Pages build embeds the real package and skips server-only modules."""
+    import importlib.util
+    from datetime import datetime
+
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("build_browser_app", root / "scripts" / "build_browser_app.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    files = mod.collect_files()
+    assert "streamlit_app.py" in files
+    assert "src/nurture/app/dashboard.py" in files
+    assert not any(k.startswith("src/nurture/api/") for k in files)
+    html = mod.build(pyodide_url=None)
+    assert "</script>" not in html.split('<script type="module">', 1)[1].rsplit("</script>", 1)[0]
+    assert "/mnt/nurture/nurture.db" in html
+
+    from nurture.app.dashboard import _last_scheduled_slot
+
+    now = datetime(2026, 12, 11, 17, 0)  # Friday
+    assert _last_scheduled_slot("mon", 9, now) == datetime(2026, 12, 7, 9, 0)
+    assert _last_scheduled_slot("fri", 9, now) == datetime(2026, 12, 11, 9, 0)
+    assert _last_scheduled_slot("fri", 18, now) == datetime(2026, 12, 4, 18, 0)

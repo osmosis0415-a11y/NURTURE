@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0] - 2026-12-11 — Full Python App in the Browser
+
+- **Full NURTURE app on GitHub Pages (`/app/`)**: the real Streamlit dashboard and `nurture` package now run entirely in the browser via stlite (Pyodide/WebAssembly) — all 7 modules, 7-file delivery pack `.zip`, run history, and weekly autopilot. Built by `scripts/build_browser_app.py` in the Pages workflow.
+- **Browser storage**: SQLite database kept in the browser's IndexedDB, private to the device.
+- **Free AI in the browser**: LLM calls use the browser's own HTTP when running in Pyodide; Gemini/Groq/OpenAI keys can be pasted in the sidebar for the session only.
+- **Browser autopilot catch-up**: scheduled weekly packs are generated when the app is next opened after the scheduled time (only for venues that have been used).
+- Home page links to the full app.
+
 ## [1.2.0] - 2026-12-11 — Zero-Sign-In GitHub Pages Web App (100% Free Tools)
 
 - **Zero-Login Live Website on GitHub Pages (`site/`)**: Pure HTML/CSS/JavaScript PWA hosted directly on GitHub Pages (`https://osmosis0415-a11y.github.io/NURTURE/`) — zero Streamlit account, zero third-party sign-in, works offline on Indian mobiles and PCs, and keeps all business data 100% private in browser `localStorage`.

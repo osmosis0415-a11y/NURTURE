@@ -34,3 +34,6 @@ jobs:
 
       - name: Verify CLI health check
         run: nurture doctor
+
+      - name: Verify in-browser app build (GitHub Pages /app/)
+        run: python scripts/build_browser_app.py --out /tmp/nurture_app/index.html

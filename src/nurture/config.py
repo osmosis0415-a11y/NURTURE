@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -38,6 +39,10 @@ class Settings(BaseSettings):
     enable_scheduler: bool = True
     api_host: str = "127.0.0.1"
     api_port: int = 8000
+
+    def is_browser(self) -> bool:
+        """True when running fully inside a web browser (stlite / Pyodide on GitHub Pages)."""
+        return sys.platform == "emscripten"
 
     def is_public_cloud(self) -> bool:
         if self.public_cloud_mode:

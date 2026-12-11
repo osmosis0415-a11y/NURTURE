@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -176,6 +177,79 @@ def _sync_streamlit_secrets() -> None:
     except Exception:
         # No secrets.toml configured (normal for local runs)
         pass
+
+
+_KEY_FIELDS = {
+    "gemini": ("gemini_api_key", "Gemini API key (free: aistudio.google.com/apikey)"),
+    "groq": ("groq_api_key", "Groq API key (free: console.groq.com)"),
+    "openai": ("openai_api_key", "OpenAI API key"),
+}
+
+
+def _api_key_input(provider: str) -> None:
+    """Let visitors paste their own free-tier key. Kept only for this session, never saved."""
+    if provider not in _KEY_FIELDS:
+        if provider == "ollama" and settings.is_browser():
+            st.caption(
+                "Ollama must run on this device with `OLLAMA_ORIGINS=*` set so the browser can reach it."
+            )
+        return
+    if settings.is_public_cloud() and not settings.is_browser():
+        # On a shared server the settings object is shared by every visitor, so a pasted
+        # key would leak to other people. Keys there come from st.secrets only.
+        return
+    attr, label = _KEY_FIELDS[provider]
+    session_key = f"user_key_{provider}"
+    typed = st.text_input(
+        label,
+        type="password",
+        key=session_key,
+        help="Used only in this browser session to call the AI provider directly. Not stored or uploaded anywhere else.",
+    )
+    if typed.strip():
+        setattr(settings, attr, typed.strip())
+
+
+def _last_scheduled_slot(day: str, hour: int, now: datetime) -> datetime:
+    """Most recent past occurrence of the weekly autopilot slot (e.g. 'mon' at 9:00)."""
+    target_wd = SHORT_DAYS.index(day) if day in SHORT_DAYS else 0
+    slot = now.replace(hour=int(hour), minute=0, second=0, microsecond=0)
+    slot -= timedelta(days=(now.weekday() - target_wd) % 7)
+    if slot > now:
+        slot -= timedelta(days=7)
+    return slot
+
+
+def _browser_autopilot_catch_up(db: Database, provider: str) -> list[StrategyRunResult]:
+    """In the browser there is no always-on server, so when the app is opened we run any
+    weekly autopilot whose scheduled slot has passed since its last autopilot run."""
+    if st.session_state.get("_autopilot_catch_up_done"):
+        return []
+    st.session_state["_autopilot_catch_up_done"] = True
+    now_utc = datetime.now(timezone.utc)
+    now_local = datetime.now()
+    done: list[StrategyRunResult] = []
+    for biz in db.list_businesses():
+        if not biz.autopilot_enabled:
+            continue
+        slot_local = _last_scheduled_slot(biz.autopilot_day, biz.autopilot_hour, now_local)
+        slot_utc = now_utc - (now_local - slot_local)
+        runs = db.list_runs(business_id=biz.id, limit=50)
+        if not runs:
+            # Never used yet (e.g. a sample venue on a first visit): don't run it unasked.
+            continue
+        last_auto = next((r for r in runs if r["run_type"] == "weekly_autopilot"), None)
+        if last_auto:
+            try:
+                last_dt = datetime.fromisoformat(str(last_auto["created_at"]))
+                if last_dt.tzinfo is None:
+                    last_dt = last_dt.replace(tzinfo=timezone.utc)
+            except ValueError:
+                last_dt = None
+            if last_dt and last_dt >= slot_utc:
+                continue
+        done.append(run_weekly_autopilot(business_id=biz.id, provider=provider, db=db, calendar_days=7))
+    return done
 
 
 @st.cache_resource
@@ -386,7 +460,9 @@ def main() -> None:
     with st.sidebar:
         st.title(f"🌱 {__app_name__} 🇮🇳")
         st.caption(f"v{__version__} • {__edition__}")
-        if settings.is_public_cloud():
+        if settings.is_browser():
+            st.caption("🔒 Browser Mode (Saved privately in this browser on this device — nothing is uploaded)")
+        elif settings.is_public_cloud():
             st.caption("🔒 Private Session Mode (Your data stays private to this browser session)")
         else:
             st.caption("💾 Local Mode (Saved permanently on your computer)")
@@ -417,6 +493,7 @@ def main() -> None:
             ),
             help="Use 'demo' or local 'ollama' for 100% free forever usage with zero API bills.",
         )
+        _api_key_input(provider)
         llm_preview = LLMClient(provider=provider)
         st.caption(f"Active Engine: `{llm_preview.effective_provider()}`")
 
@@ -434,6 +511,11 @@ def main() -> None:
                 else "Paused"
             )
             st.markdown(f"**🤖 Weekly Autopilot:** {status_text}")
+
+    if settings.is_browser():
+        caught_up = _browser_autopilot_catch_up(db, provider)
+        for res in caught_up:
+            st.toast(f"🤖 Weekly Autopilot ran for {res.business_name} (Run #{res.run_id}) — see the Autopilot tab.")
 
     # Top Hero Banner
     st.markdown(
@@ -1120,11 +1202,26 @@ def main() -> None:
                     )
                     st.session_state[run_state_key] = auto_res
                 st.success(f"Autopilot Run #{auto_res.run_id} completed and exported!")
-                for fp in auto_res.exported_files:
-                    st.code(fp, language="text")
+                if settings.is_browser():
+                    st.download_button(
+                        "⬇️ Download This Week's Pack (.zip)",
+                        data=build_delivery_zip_bytes(selected_biz, auto_res),
+                        file_name=f"{selected_biz.name.lower().replace(' ', '_')}_weekly_pack.zip",
+                        mime="application/zip",
+                        width="stretch",
+                    )
+                else:
+                    for fp in auto_res.exported_files:
+                        st.code(fp, language="text")
 
-            st.caption("CLI / Cron Command:")
-            st.code(f"nurture autopilot --business-id {selected_biz.id}", language="bash")
+            if settings.is_browser():
+                st.caption(
+                    "Browser mode: there is no always-on server, so a scheduled week's pack is "
+                    "generated automatically the next time you open this app after the scheduled time."
+                )
+            else:
+                st.caption("CLI / Cron Command:")
+                st.code(f"nurture autopilot --business-id {selected_biz.id}", language="bash")
 
         st.divider()
         st.subheader("📚 Saved Run History")

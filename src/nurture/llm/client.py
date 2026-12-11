@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TypeVar
+import sys
+from typing import Any, TypeVar
+from urllib.parse import urlencode
 
-import httpx
 from pydantic import BaseModel
 
 from nurture.config import settings
@@ -26,6 +27,53 @@ def _extract_json_block(raw_text: str) -> str:
     if start != -1 and end != -1 and end > start:
         return text[start : end + 1]
     return text
+
+
+IS_BROWSER = sys.platform == "emscripten"
+
+
+def _post_json(
+    url: str,
+    payload: dict[str, Any],
+    headers: dict[str, str] | None = None,
+    params: dict[str, str] | None = None,
+    timeout: float = 60.0,
+) -> dict[str, Any]:
+    """POST JSON and return the parsed JSON reply.
+
+    On a normal Python install this uses httpx. Inside the browser build of the app
+    (Pyodide / stlite, sys.platform == "emscripten") httpx cannot open sockets, so the
+    request goes through the browser's own XMLHttpRequest instead (synchronous calls
+    are allowed because stlite runs Python inside a Web Worker).
+    """
+    if params:
+        url = f"{url}{'&' if '?' in url else '?'}{urlencode(params)}"
+    body = json.dumps(payload)
+    all_headers = {"Content-Type": "application/json", **(headers or {})}
+
+    if IS_BROWSER:
+        from js import XMLHttpRequest  # type: ignore[import-not-found]
+
+        xhr = XMLHttpRequest.new()
+        xhr.open("POST", url, False)
+        for key, value in all_headers.items():
+            xhr.setRequestHeader(key, value)
+        xhr.send(body)
+        if xhr.status == 0:
+            raise LLMError(
+                "Browser blocked the request (network error or CORS). "
+                "Check your internet connection and API key."
+            )
+        if not 200 <= xhr.status < 300:
+            raise LLMError(f"HTTP {xhr.status}: {str(xhr.responseText)[:300]}")
+        return json.loads(str(xhr.responseText))
+
+    import httpx
+
+    with httpx.Client(timeout=timeout) as client:
+        resp = client.post(url, content=body, headers=all_headers)
+        resp.raise_for_status()
+        return resp.json()
 
 
 class LLMClient:
@@ -125,11 +173,8 @@ class LLMClient:
             ],
         }
         try:
-            with httpx.Client(timeout=90.0) as client:
-                resp = client.post(url, json=payload)
-                resp.raise_for_status()
-                data = resp.json()
-                return data["message"]["content"]
+            data = _post_json(url, payload, timeout=90.0)
+            return data["message"]["content"]
         except Exception as exc:
             raise LLMError(f"Local Ollama call failed (is Ollama running?): {exc}") from exc
 
@@ -147,15 +192,8 @@ class LLMClient:
             },
         }
         try:
-            with httpx.Client(timeout=60.0) as client:
-                resp = client.post(
-                    url,
-                    params={"key": settings.gemini_api_key},
-                    json=payload,
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                return data["candidates"][0]["content"]["parts"][0]["text"]
+            data = _post_json(url, payload, params={"key": settings.gemini_api_key})
+            return data["candidates"][0]["content"]["parts"][0]["text"]
         except Exception as exc:
             raise LLMError(f"Gemini API call failed: {exc}") from exc
 
@@ -168,10 +206,7 @@ class LLMClient:
         user_prompt: str,
         label: str,
     ) -> str:
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        }
+        headers = {"Authorization": f"Bearer {api_key}"}
         payload = {
             "model": model,
             "temperature": 0.7,
@@ -182,10 +217,7 @@ class LLMClient:
             ],
         }
         try:
-            with httpx.Client(timeout=60.0) as client:
-                resp = client.post(url, headers=headers, json=payload)
-                resp.raise_for_status()
-                data = resp.json()
-                return data["choices"][0]["message"]["content"]
+            data = _post_json(url, payload, headers=headers)
+            return data["choices"][0]["message"]["content"]
         except Exception as exc:
             raise LLMError(f"{label} API call failed: {exc}") from exc

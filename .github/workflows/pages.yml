@@ -24,6 +24,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build full in-browser NURTURE app (site/app/)
+        run: python scripts/build_browser_app.py
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

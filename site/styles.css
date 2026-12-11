@@ -714,3 +714,11 @@ tbody tr:hover { background: #FAF9F6; }
   .brand-region { display: none; }
   .page-title { font-size: 23px; }
 }
+
+/* Link to the full in-browser Python app (/app/) */
+.full-app-link { margin: 18px 0 6px; justify-content: center; text-decoration: none; width: 100%; }
+.sidebar-hint { font-size: 0.75rem; line-height: 1.45; color: var(--ink-muted); margin: 0 2px 8px; }
+@media (max-width: 960px) {
+  .sidebar-hint { display: none; }
+  .full-app-link { width: auto; margin: 0 0 0 6px; flex: none; order: -1; }
+}

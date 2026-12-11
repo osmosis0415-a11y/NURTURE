@@ -4,7 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-047857?style=for-the-badge)](https://github.com/osmosis0415-a11y/NURTURE/blob/main/LICENSE)
 
 **Live Free Site (Mobile & PC — Zero Sign-In, Zero Subscriptions):**
-👉 **https://osmosis0415-a11y.github.io/NURTURE/**
+👉 **https://osmosis0415-a11y.github.io/NURTURE/** — quick tools, opens instantly
+👉 **https://osmosis0415-a11y.github.io/NURTURE/app/** — the **full Python app** (all 7 modules) running in your browser
 
 Built for India's independent family restaurants, chai & filter-kaapi cafes, cloud kitchens, bakeries & mithai shops, microbreweries, QSRs, and boutique homestays — **100% free tools, zero accounts, zero logins, and 100% private on your own phone or PC**.
 
@@ -30,7 +31,14 @@ Built for India's independent family restaurants, chai & filter-kaapi cafes, clo
    - No login, no email signup, no Streamlit account, no subscriptions — everything runs privately inside your browser and saves locally on your device.
    - On Android (Chrome) or iPhone (Safari), tap **Share → Add to Home Screen** to install NURTURE like a native phone app!
 
-2. **Optional Local Python Package, CLI & FastAPI Automation (`src/nurture/`):**
+2. **Full App in the Browser (`/app/`):**
+   - Open **https://osmosis0415-a11y.github.io/NURTURE/app/** — the complete Streamlit dashboard and `nurture` package, run by [stlite](https://github.com/whitphx/stlite) (Python + Streamlit compiled to WebAssembly). No server.
+   - Includes the 5-agent strategy runs, the 7-file Company Delivery Pack (`.zip`), saved run history, and the weekly autopilot.
+   - Data is saved in the browser on that device (IndexedDB). Optional free AI: pick Gemini or Groq in the sidebar and paste your own free key — it is used only in that browser session.
+   - Weekly autopilot: with no always-on server, a scheduled week's pack is generated the next time the app is opened after the scheduled time.
+   - First load downloads about 30 MB (20–60 s on mobile data); later visits are faster. Built by `scripts/build_browser_app.py` in the Pages workflow.
+
+3. **Optional Local Python Package, CLI & FastAPI Automation (`src/nurture/`):**
    ```bash
    pip install -e .
    nurture doctor
