@@ -6,7 +6,13 @@ One Node service powers the guest site, menu, signed table QR ordering, pickleba
 
 From the repository root, set `NURTURE_DEMO=1` and `NURTURE_MENU=ordering/cutso-menu.json`, then run `node ordering/server.mjs` on Node 24 or later. Use http://127.0.0.1:8080/ for the guest site and http://127.0.0.1:8080/staff for the dashboard. Demo login is `staff` / `demo`. The demo database is in memory unless a database path is provided.
 
-## Deploy the service
+## Deploy directly from NURTURE
+
+[Open the Cutso deployment in Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fosmosis0415-a11y%2FNURTURE). The blueprint requests a paid Starter service in Singapore and a 1 GB persistent disk. Review the charges before approving. It generates a staff password and signing secret. Enter the venue's table IDs, daily court hours in HH:MM-HH:MM format, and slot length in minutes. The settings currently define one court.
+
+After the service is live, use the URL Render assigns to it. The public site is at `/` and staff sign in at `/staff` with username `staff` and the generated password from the service's environment settings. The existing NURTURE GitHub Pages preview is separate from the live database.
+
+## Deploy on another Docker host
 
 1. Build from the repository root with `docker build -f ordering/Dockerfile -t cutso-social .`. Deploy this image as a single HTTPS web service. Route to port 8080 and use `/health` as the health check.
 2. Attach a writable persistent volume at `/data`. Start from [the example environment file](.env.example). Set a unique signing secret of 32 characters or more, and a unique staff password of 16 characters or more through the host's secret settings. Keep the signing secret stable so printed QR cards keep working.
