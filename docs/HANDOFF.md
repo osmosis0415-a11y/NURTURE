@@ -57,6 +57,11 @@ POS data per venue: `localStorage["nurture_pos_v1_<venueId>"]`.
 - [x] Points earn / redeem as discount
 - [x] Segments: regulars, lapsed 30+ days; WhatsApp offer links; CSV export
 
+### Live demo ecosystem (labelled concept, noindex)
+- Hub: https://osmosis0415-a11y.github.io/NURTURE/demo/ — guest website + court booking (`site/demo/cutso/`), table P4 QR order page (`order.html`, built by `node scripts/build_cutso_demo.js` from `site/demo/cutso/venue.json`), Billing (`/?demo=cutso&tab=pos`), kitchen screen, court staff page, customers/menu/plan.
+- Same-device only: the order page writes to `localStorage["nurture_qr_inbox_v1_<venueId>"]`; Billing pulls it in automatically (storage event). `?demo=<name>` loads `site/demo/<name>/venue.json`; `?tab=` opens a tab.
+- Every demo page carries a banner saying it is a NURTURE concept, not Cutso's official site.
+
 ### Venue files
 - Venue Profile → "Export venue file" / "Import venue file" (`{nurtureVenueFile: 1, venue, pos}`): moves a fully set-up venue (profile, menu, billing settings, bills, customers) between devices. Client data is shared as a file, never committed to this public repo.
 

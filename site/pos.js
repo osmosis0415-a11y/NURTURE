@@ -304,7 +304,33 @@
   /* ================================================================== */
   /* BILLING TAB                                                         */
   /* ================================================================== */
+  /* QR orders placed from an order page on this same site (demo / same device) arrive in
+     localStorage["nurture_qr_inbox_v1_<venueId>"] and are pulled into Billing automatically. */
+  const INBOX = (v) => `nurture_qr_inbox_v1_${v.id}`;
+  let lastBilling = null;
+  function pullInbox(v, db, h) {
+    let inbox = [];
+    try { inbox = JSON.parse(localStorage.getItem(INBOX(v)) || "[]"); } catch (_) {}
+    if (!inbox.length) return;
+    localStorage.removeItem(INBOX(v));
+    inbox.forEach((entry) => {
+      try {
+        const r = importOrder(v, db, entry.code);
+        h.toast(`New QR order: ${r.added} items for ${r.label}`);
+      } catch (_) {}
+    });
+    savePos(v, db);
+  }
+  window.addEventListener("storage", (e) => {
+    if (!lastBilling || !e.key) return;
+    const [c, v, h] = lastBilling;
+    if (!document.body.contains(c)) { lastBilling = null; return; }
+    if (e.key === INBOX(v) || e.key === KEY(v)) renderBilling(c, v, h);
+  });
+
   function renderBilling(container, v, h) {
+    lastBilling = [container, v, h];
+    pullInbox(v, loadPos(v), h);
     const db = loadPos(v);
     const save = () => savePos(v, db);
     const rerender = () => renderBilling(container, v, h);

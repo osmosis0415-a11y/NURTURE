@@ -1414,5 +1414,28 @@
     };
   });
 
-  render();
+  /* Demo links: ?demo=cutso loads the labelled Cutso Social demo venue (and its menu and
+     billing settings) from ./demo/<name>/venue.json; ?tab=pos opens a tab directly. */
+  async function boot() {
+    const params = new URLSearchParams(location.search);
+    const demo = params.get("demo");
+    if (demo && /^[a-z0-9-]+$/.test(demo)) {
+      try {
+        const data = await fetch(`./demo/${demo}/venue.json`, { cache: "no-cache" }).then((r) => r.json());
+        const v = data.venue;
+        if (v && v.id && !state.venues.some((x) => x.id === v.id)) {
+          state.venues.push(v);
+          if (data.pos && window.NurturePOS) window.NurturePOS.savePos(v, data.pos);
+        }
+        if (v && v.id) state.activeId = v.id;
+        saveVenues();
+      } catch (_) {
+        showToast("Could not load the demo venue");
+      }
+    }
+    const tab = params.get("tab");
+    if (tab && document.querySelector(`.nav-item[data-tab="${CSS.escape(tab)}"]`)) state.activeTab = tab;
+    render();
+  }
+  boot();
 })();

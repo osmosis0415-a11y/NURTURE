@@ -43,8 +43,9 @@
       </div>`;
   }
 
-  function orderPageHtml(v, s, items, wa) {
-    const data = JSON.stringify({ name: v.name, wa, items }).replace(/</g, "\\u003c");
+  function orderPageHtml(v, s, items, wa, opts) {
+    const inbox = opts && opts.inboxKey ? opts.inboxKey : "";
+    const data = JSON.stringify({ name: v.name, wa, items, inbox }).replace(/</g, "\\u003c");
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Order — ${v.name.replace(/</g, "")}</title><meta name="robots" content="noindex">
 <style>
@@ -88,6 +89,7 @@ document.getElementById("q").oninput=draw;
 document.getElementById("send").onclick=function(){var lines=[],code=[],tot=0;D.items.forEach(function(i){if(cart[i.i]){lines.push(cart[i.i]+" x "+i.n);code.push(i.i+"*"+cart[i.i]);tot+=cart[i.i]*i.p}});
 var note=document.getElementById("note").value.trim();if(note&&code.length)code[0]+="~"+encodeURIComponent(note);
 var msg="New order - "+(t?"Table "+t:"Takeaway")+"\\n"+lines.join("\\n")+(note?"\\nNote: "+note:"")+"\\nTotal (before tax): \\u20b9"+tot+"\\n\\nNRT1|"+encodeURIComponent(t)+"|"+code.join(",");
+if(D.inbox){try{var q=JSON.parse(localStorage.getItem(D.inbox)||"[]");q.push({code:msg,at:new Date().toISOString()});localStorage.setItem(D.inbox,JSON.stringify(q));cart={};document.getElementById("note").value="";draw();alert("Order sent to the kitchen! Staff will confirm at your table.")}catch(x){alert("Could not send the order on this device.")}return}
 location.href="https://wa.me/"+D.wa+"?text="+encodeURIComponent(msg)};
 draw();
 <\/script></body></html>`;
