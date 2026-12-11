@@ -65,7 +65,12 @@ POS data per venue: `localStorage["nurture_pos_v1_<venueId>"]`.
 ### Venue files
 - Venue Profile → "Export venue file" / "Import venue file" (`{nurtureVenueFile: 1, venue, pos}`): moves a fully set-up venue (profile, menu, billing settings, bills, customers) between devices. Client data is shared as a file, never committed to this public repo.
 
-### Cutso Social (client, kept out of this public repo)
+### Cutso go-live package — READY, waiting for owners' approval
+- `clients/cutso-social/` (not deployed): official website (no demo banner), `order.html` table menu (WhatsApp ordering), `admin.html` court staff page, `firestore.rules`, `GO-LIVE.md`.
+- Only `site-config.js` needs editing: phone, WhatsApp, hours, Instagram, court hours/price, Firebase web config. Blank values stay hidden.
+- Publish (GitHub Pages in a repo Cutso owns, or Netlify drop) only after the owners say yes.
+
+### Cutso Social (client)
 - `cutso_social_nurture_venue.json` (sent to Sriram): 204-item menu with veg marks, signature items, avg bill ₹450, POS tables P1-P10 + Court, GST 5%. Placeholders to confirm with owners: slow days (Tue/Wed), table names, WhatsApp, UPI ID, GSTIN, FSSAI.
 - Website + pickleball court booking (Firebase) built; delivered to Sriram as `cutso-social-site.zip`. Waiting for: Firebase web config, staff Google email(s), court hours, slot length, price, WhatsApp number, owners' approval before publishing.
 - Menu findings to share with owners: two chicken dishes marked veg, 23 items out of stock, duplicate "Karivepaku Boti Vepudu", spelling mistakes.
