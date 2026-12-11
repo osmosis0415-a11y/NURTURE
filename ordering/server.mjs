@@ -24,13 +24,22 @@ if (!courtPages || Array.isArray(courtPages) || typeof courtPages !== 'object' |
   throw new Error('Invalid pickleball court configuration')
 }
 const courtPage = readFileSync(new URL('./courts.html', import.meta.url))
+const home = readFileSync(new URL('./home.html', import.meta.url))
+const billing = readFileSync(new URL('./billing.html', import.meta.url))
+const assets = new Map([
+  ['/assets/qrcode.js', ['text/javascript', '../site/vendor/qrcode.js']],
+  ['/staff/styles.css', ['text/css', '../site/styles.css']],
+  ['/staff/pos.js', ['text/javascript', '../site/pos.js']],
+  ['/staff/kitchen.html', ['text/html', '../site/kitchen.html']],
+  ['/staff/billing.js', ['text/javascript', './billing.js']]
+])
 const page = readFileSync(new URL('./index.html', import.meta.url))
 if (!tables.length || tables.some(x => !/^[a-z0-9-]{1,20}$/i.test(x)) ||
     !demo && (secret.length < 32 || password.length < 16 || !process.env.NURTURE_DB || !process.env.NURTURE_MENU)) {
   throw new Error('Configure the signing secret, staff password, database path, menu path and table IDs.')
 }
 if (!Array.isArray(menu) || !menu.length || new Set(menu.map(x => x.id)).size !== menu.length ||
-    menu.some(x => !['id','name','category','description'].every(k => typeof x[k] === 'string' && x[k].trim()) ||
+    menu.some(x => !['id','name','category'].every(k => typeof x[k] === 'string' && x[k].trim()) || typeof x.description !== 'string' ||
       typeof x.veg !== 'boolean' || !Number.isSafeInteger(x.price) || x.price <= 0 || x.price > 10000000)) {
   throw new Error('Invalid menu')
 }
@@ -138,17 +147,31 @@ export async function handleRequest(req,res) {
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Referrer-Policy','no-referrer')
-  res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
   try {
     const url = new URL(req.url,'http://localhost')
     const path = url.pathname
     const method = req.method
-    const isStaff = path === '/staff' || path === '/staff/courts' || path.startsWith('/api/staff/')
+    const isStaff = path === '/staff' || path.startsWith('/staff/') || path.startsWith('/api/staff/')
     if (isStaff && !equal(req.headers.authorization || '',staffAuth)) {
       res.setHeader('WWW-Authenticate','Basic realm="NURTURE Staff", charset="UTF-8"')
       return json(401,{error:'Staff sign-in required'})
     }
-    if (method === 'GET' && ['/courts','/staff/courts'].includes(path)) {
+    if (method === 'GET' && assets.has(path)) {
+      const [type,file] = assets.get(path)
+      const asset = readFileSync(new URL(file,import.meta.url))
+      res.writeHead(200,{'Content-Type':type+'; charset=utf-8'})
+      return res.end(asset)
+    }
+    if (method === 'GET' && path === '/staff/billing') {
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
+      return res.end(billing)
+    }
+    if (method === 'GET' && path === '/staff/courts') {
+      res.writeHead(302,{Location:'/staff#bookings'})
+      return res.end()
+    }
+    if (method === 'GET' && path === '/courts') {
       res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'})
       return res.end(courtPage)
     }
@@ -185,13 +208,21 @@ export async function handleRequest(req,res) {
       return json(200,courtView(courtFind.get(booking.id)))
     }
     if (method === 'GET' && path === '/health') return json(200,{ok:true})
-    if (method === 'GET' && ['/', '/staff'].includes(path)) {
+    if (method === 'GET' && ['/', '/order', '/staff'].includes(path)) {
       res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'})
-      return res.end(page)
+      return res.end(path === '/' && !url.searchParams.has('table') ? home : page)
+    }
+    if (method === 'GET' && path === '/api/public-menu') return json(200,{menu})
+    if (method === 'GET' && path === '/api/staff/setup') return json(200,{tables,menu})
+    if (method === 'GET' && path.startsWith('/api/staff/orders/')) {
+      const row = find.get(path.split('/').at(-1))
+      if (!row) throw fail(404,'Order not found')
+      if (!['accepted','served'].includes(row.status)) throw fail(409,'Accept the order before bringing it into Billing')
+      return json(200,expose(row))
     }
     if (method === 'GET' && path === '/api/staff/orders') {
       return json(200,{orders:[...queue.all(),...recent.all()].map(expose),
-        tables:tables.map(table => ({table,link:'/?table='+encodeURIComponent(table)+'&key='+sign(table)}))})
+        tables:tables.map(table => ({table,link:'/order?table='+encodeURIComponent(table)+'&key='+sign(table)}))})
     }
     if (method === 'POST' && path.startsWith('/api/staff/orders/')) {
       const {status} = await body(req)
@@ -226,6 +257,7 @@ export async function handleRequest(req,res) {
         seen.add(line.id)
         return {id:item.id,name:item.name,price:item.price,quantity:line.quantity}
       })
+      if (typeof data.note === 'string' && data.note.trim()) items[0].note = data.note.trim().slice(0,80)
       const total = items.reduce((sum,line)=>sum + line.price * line.quantity,0)
       const now = new Date().toISOString()
       const result = insert.run(randomUUID(),table,data.requestId,JSON.stringify(items),total,now,now)

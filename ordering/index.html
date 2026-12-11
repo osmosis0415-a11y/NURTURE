@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NURTURE · Dine in</title>
+<title>Cutso Social · Dine in</title>
 <style>
-:root{color-scheme:light;--ink:#253a2a;--accent:#315a40;--paper:#f8f5ed;--line:#dedccd}
+:root{color-scheme:light;--ink:#302018;--accent:#77401f;--paper:#fbf6ee;--line:#e7d8c7}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,sans-serif}
 main{max-width:950px;margin:auto;padding:24px 20px 130px}header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:22px}h1{font:clamp(42px,8vw,80px) Georgia,serif;letter-spacing:-.055em;margin:.15em 0}p{line-height:1.5}strong{letter-spacing:.05em}button,input{font:inherit;padding:10px 13px;border:1px solid var(--line);background:#fffdf7;color:inherit;border-radius:8px}button{cursor:pointer;min-height:44px}button:disabled{opacity:.55;cursor:default}button.primary,button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #91642f;outline-offset:3px}input[type=search]{width:min(100%,440px);min-height:44px}nav,.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}.card{background:#fffdf7;border:1px solid var(--line);border-radius:16px;padding:18px}.card h2{font:24px Georgia,serif;margin:10px 0}.card p{margin:8px 0 16px}.card small{color:#506451}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.qty{display:flex;align-items:center;gap:8px}.qty button{min-width:44px}.bottom{position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 20px max(12px,env(safe-area-inset-bottom))}.bottom>div{max-width:910px;margin:auto}.notice{color:#803a26}a{color:var(--accent)}li{margin:6px 0}details{margin-top:16px}dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);width:min(95vw,480px);padding:22px}dialog::backdrop{background:#202a2470}
+.qr-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));padding:0;list-style:none}.qr-grid li{text-align:center}.qr-grid svg{display:block;width:min(100%,135px);height:auto;margin:8px auto}textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}#categories{overflow:auto;flex-wrap:nowrap;white-space:nowrap;padding-bottom:5px}
+@media print{body.print-qr main>*:not(#staff),body.print-qr #staff>*:not(#links),body.print-qr #links>summary,body.print-qr #printQr{display:none}body.print-qr .qr-grid li{break-inside:avoid}body.print-qr main{padding:0}}
 </style>
 </head>
 <body><main>
-<header><strong>NURTURE</strong><h1 id="title">Dine in</h1><div id="table"></div><p><a id="courtLink" href="/courts">Book pickleball</a></p></header>
+<header><a href='/'><strong>Cutso Social</strong></a><h1 id="title">Dine in</h1><div id="table"></div><p><a id="courtLink" href="/courts">Book pickleball</a></p></header>
 <p id="notice" class="notice" role="status"></p>
 <section id="guest" hidden>
 <div class="filters"><input id="search" type="search" aria-label="Search menu" placeholder="Search the menu"><button id="veg" aria-pressed="false">Vegetarian</button></div>
@@ -20,10 +22,13 @@ main{max-width:950px;margin:auto;padding:24px 20px 130px}header{border-bottom:1p
 <div class="grid" id="menu"></div>
 <div class="bottom"><div class="row"><span id="cart" aria-live="polite"></span><button class="primary" id="review" disabled>Review order</button></div></div>
 </section>
-<section id="staff" hidden><details id="links"><summary>Table menu links</summary><ul id="tables"></ul></details><h2>Order queue</h2><div id="queue" class="grid"></div></section>
+<section id="staff" hidden><nav aria-label="Staff tools"><a href="#orders">Food orders</a><a href="#bookings">Court bookings</a><a href="/staff/billing">Billing &amp; kitchen</a></nav>
+<details id="links"><summary>Table QR cards</summary><button id="printQr" hidden>Print table QR cards</button><ul id="tables" class="qr-grid"></ul></details>
+<section id="orders"><h2>Food orders</h2><div id="queue" class="grid"></div></section>
+<section id="bookings"><h2>Court bookings</h2><div id="courtQueue" class="grid"></div></section></section>
 <section id="tracking" hidden><h2>Your order</h2><p id="status" aria-live="polite"></p><ul id="receipt"></ul><button id="again">Back to menu</button></section>
-<dialog id="checkout"><h2>Review your order</h2><ul id="reviewItems"></ul><p id="reviewTotal"></p><p id="checkoutError" class="notice" role="status"></p><div class="actions"><button id="cancel">Keep browsing</button><button class="primary" id="send">Send to restaurant</button></div></dialog>
-</main><script>
+<dialog id="checkout"><h2>Review your order</h2><ul id="reviewItems"></ul><p id="reviewTotal"></p><label for="note">Kitchen note (optional)</label><textarea id="note" maxlength="80" rows="2"></textarea><p id="checkoutError" class="notice" role="status"></p><div class="actions"><button id="cancel">Keep browsing</button><button class="primary" id="send">Send to restaurant</button></div></dialog>
+</main><script src='/assets/qrcode.js'></script><script>
 const byId = id => document.getElementById(id)
 const query = new URLSearchParams(location.search)
 const table = query.get('table')
@@ -53,6 +58,7 @@ async function api(path,data) {
   if (!response.ok) throw Object.assign(new Error(result.error || 'Request failed'),{status:response.status})
   return result
 }
+const browsing = !table && !key
 let menu = [], category = '', vegetarian = false, orderId, polling = false, sending = false
 let pending = load().pending
 const cart = new Map()
@@ -91,7 +97,8 @@ function draw() {
       qty.append(minus,element('span',String(count)))
     }
     qty.append(add)
-    row.append(element('strong',money(item.price)),qty)
+    row.append(element('strong',money(item.price)))
+    if (!browsing) row.append(qty)
     card.append(element('small',item.veg?'Vegetarian':'Non-vegetarian'),element('h2',item.name),element('p',item.description),row)
     return card
   }))
@@ -114,18 +121,25 @@ async function refreshStatus() {
   itemList(byId('receipt'),order.items)
 }
 async function refreshStaff() {
-  const data = await api('/api/staff/orders')
+  const [data,courts] = await Promise.all([api('/api/staff/orders'),api('/api/staff/courts')])
   if (!byId('tables').childElementCount) {
     byId('tables').replaceChildren(...data.tables.map(({table,link})=>{
       const li=element('li')
       const a=element('a','Table '+table)
       a.href=link
+      if (window.qrcode) {
+        const qr = window.qrcode(0,'M')
+        qr.addData(new URL(link,location.origin).href)
+        qr.make()
+        li.innerHTML = qr.createSvgTag({cellSize:4,margin:12,scalable:true})
+      }
       li.append(a)
       return li
     }))
   }
-  if (byId('queue').contains(document.activeElement)) return
-  drawQueue(data.orders)
+  byId('printQr').hidden = !window.qrcode
+  if (!byId('queue').contains(document.activeElement)) drawQueue(data.orders)
+  if (!byId('courtQueue').contains(document.activeElement)) drawCourts(courts.bookings)
 }
 function drawQueue(orders) {
   byId('queue').replaceChildren(...orders.map(order=>{
@@ -135,6 +149,7 @@ function drawQueue(orders) {
     const list=element('ul')
     itemList(list,order.items)
     card.append(list)
+    if (order.items[0]?.note) card.append(element('p','Kitchen note: '+order.items[0].note))
     const actions=element('div','','actions')
     const act=(label,status,cls)=>control(label,async()=>{
       for (const button of actions.children) button.disabled=true
@@ -149,12 +164,48 @@ function drawQueue(orders) {
       }
     },cls)
     if(order.status==='pending') actions.append(act('Accept','accepted','primary'),act('Decline','declined'))
+    if(['accepted','served'].includes(order.status)) {
+      const billing = element('a','Open in Billing')
+      billing.href = '/staff/billing?order='+encodeURIComponent(order.id)
+      actions.append(billing)
+    }
     if(order.status==='accepted') actions.append(act('Mark served','served','primary'))
     card.append(actions)
     return card
   }))
   if (!orders.length) byId('queue').append(element('p','No orders yet.'))
 }
+const courtTime = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
+function drawCourts(bookings) {
+  byId('courtQueue').replaceChildren(...bookings.map(booking=>{
+    const card=element('article','','card')
+    card.append(element('h3',booking.name),element('p',courtTime.format(new Date(booking.starts))+' IST · '+booking.status))
+    if (['pending','confirmed'].includes(booking.status)) {
+      const actions=element('div','','actions')
+      const act=(label,status)=>control(label,async()=>{
+        for (const button of actions.children) button.disabled=true
+        try {
+          await api('/api/staff/courts/'+booking.id,{status})
+          drawCourts((await api('/api/staff/courts')).bookings)
+          notice('Booking '+status+'.')
+        } catch(error) {
+          notice(error.message)
+          for (const button of actions.children) button.disabled=false
+        }
+      })
+      if (booking.status==='pending') actions.append(act('Confirm','confirmed'),act('Decline','declined'))
+      if (booking.status==='confirmed') actions.append(act('Cancel booking','cancelled'))
+      card.append(actions)
+    }
+    return card
+  }))
+  if (!bookings.length) byId('courtQueue').append(element('p','No upcoming bookings.'))
+}
+byId('printQr').onclick=()=>{
+  document.body.classList.add('print-qr')
+  window.print()
+}
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-qr'))
 const staff = location.pathname === '/staff'
 const refresh = async () => {
   if (polling) return
@@ -166,11 +217,19 @@ const refresh = async () => {
 async function init() {
   if (staff) {
     byId('title').textContent='Service desk'
-    byId('courtLink').href='/staff/courts'
-    byId('courtLink').textContent='Court bookings'
+    byId('courtLink').hidden=true
     byId('staff').hidden=false
     await refresh()
     setInterval(refresh,2500)
+    return
+  }
+  if (browsing) {
+    menu=(await api('/api/public-menu')).menu
+    byId('title').textContent='Menu'
+    byId('table').textContent='At Cutso? Scan your table QR to order.'
+    byId('guest').querySelector('.bottom').hidden=true
+    byId('guest').hidden=false
+    draw()
     return
   }
   if(!table || !key) {
@@ -189,6 +248,7 @@ async function init() {
     byId('guest').hidden=false
     draw()
     if (pending) {
+      byId('note').value=pending.note || ''
       byId('review').onclick()
       byId('cancel').disabled=true
       byId('checkoutError').textContent='Retry sending to recover your last order.'
@@ -215,13 +275,14 @@ byId('send').onclick=async()=>{
   sending=true
   byId('send').disabled=true
   byId('cancel').disabled=true
-  pending ||= {requestId:crypto.randomUUID(),items:lines().map(({id,quantity})=>({id,quantity}))}
+  pending ||= {requestId:crypto.randomUUID(),note:byId('note').value.trim(),items:lines().map(({id,quantity})=>({id,quantity}))}
   save({pending})
   try {
     const order=await api('/api/orders'+tableQuery,pending)
     pending=null
     save({id:order.id})
     cart.clear()
+    byId('note').value=''
     byId('checkout').close()
     await track(order.id)
   } catch(error) {

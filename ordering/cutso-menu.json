@@ -1,0 +1,1838 @@
+[
+  {
+    "id": "1ca4w7y",
+    "name": "Kaapi Latte",
+    "category": "Coffee Bar",
+    "price": 9500,
+    "description": "Decoction + milk + milk foam",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1il86yf",
+    "name": "Black Kaafi",
+    "category": "Coffee Bar",
+    "price": 9500,
+    "description": "Decoction + water",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "19if25r",
+    "name": "Vietnamese",
+    "category": "Coffee Bar",
+    "price": 14900,
+    "description": "Condensed milk + milk + decoction",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "t3q8m8",
+    "name": "Cutso Frappe Float",
+    "category": "Coffee Bar",
+    "price": 24500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1mx12wl",
+    "name": "Orange Sunrise Cold Brew",
+    "category": "Coffee Bar",
+    "price": 17500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "tzhvgk",
+    "name": "Cold Coffee (Classic/Caramel/Hazelnut/Biscoff)",
+    "category": "Coffee Bar",
+    "price": 19500,
+    "description": "Cold coffee in Classic, Caramel, Hazelnut or Biscoff",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1nheao1",
+    "name": "Vietnamese Cold Brew",
+    "category": "Coffee Bar",
+    "price": 17500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1nszhdo",
+    "name": "Dalgona Coffee",
+    "category": "Coffee Bar",
+    "price": 14500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "xtmtom",
+    "name": "Mocha",
+    "category": "Coffee Bar",
+    "price": 17500,
+    "description": "Decoction + chocolate + milk",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1elixk8",
+    "name": "Whisky Delulu",
+    "category": "Coffee Bar",
+    "price": 19500,
+    "description": "Cold brew with ginger ale, tasting like whisky on the rocks.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "lxrhqq",
+    "name": "Classic Cold Brew",
+    "category": "Coffee Bar",
+    "price": 17500,
+    "description": "Smooth, refreshing coffee made by steeping coarse grounds in cold water for 18 to 24 hours — naturally sweet and low in acid.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "17jd8sk",
+    "name": "Brew Float",
+    "category": "Coffee Bar",
+    "price": 19500,
+    "description": "Cold brew topped with rich vanilla soft serve.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "eht5r4",
+    "name": "Pour Over",
+    "category": "Coffee Bar",
+    "price": 35000,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1a87nek",
+    "name": "Frappe",
+    "category": "Coffee Bar",
+    "price": 22500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "bj3vt4",
+    "name": "Blueberry Mont Blanc",
+    "category": "Coffee Bar",
+    "price": 24500,
+    "description": "Blueberry and smooth 100% Arabica cold brew, topped with vanilla cold foam.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "144x6nu",
+    "name": "Pineapple Mont Blanc",
+    "category": "Coffee Bar",
+    "price": 24500,
+    "description": "Sweet pineapple juice and smooth Arabica cold brew, topped with vanilla cold foam.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "lamo86",
+    "name": "Tiramisu Latte",
+    "category": "Coffee Bar",
+    "price": 26500,
+    "description": "An iced latte crowned with mascarpone cream cheese, dusted with cocoa and served with a ladyfinger.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "kenwlm",
+    "name": "Cafe Bombon",
+    "category": "Coffee Bar",
+    "price": 22500,
+    "description": "The Spanish classic from Valencia: velvety espresso over sweet condensed milk, topped with cold foam.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1la1mb3",
+    "name": "Orban Fizz",
+    "category": "Refreshers",
+    "price": 15900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "wu3d4k",
+    "name": "Down Till The Berries",
+    "category": "Refreshers",
+    "price": 17900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "8mxt0t",
+    "name": "Desi Jalva",
+    "category": "Refreshers",
+    "price": 17900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1n19nq4",
+    "name": "Berry Moon Crush",
+    "category": "Refreshers",
+    "price": 15900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "hplnq3",
+    "name": "Coconut Melon Splash",
+    "category": "Refreshers",
+    "price": 15900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "179n6na",
+    "name": "Pina Colada",
+    "category": "Refreshers",
+    "price": 12900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1h53sr",
+    "name": "Virgin Mojito",
+    "category": "Refreshers",
+    "price": 10900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "h8wowu",
+    "name": "Mixed Feelings",
+    "category": "Refreshers",
+    "price": 17900,
+    "description": "Made with jalapeño and coconut — a mixed kind of taste.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "jqd4b",
+    "name": "Masala Coke",
+    "category": "Refreshers",
+    "price": 17900,
+    "description": "Coke with masala and lime",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "4x0wnm",
+    "name": "Coke Float",
+    "category": "Refreshers",
+    "price": 17900,
+    "description": "Coke topped with vanilla soft serve",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "hdd22o",
+    "name": "Fresh Lime Soda",
+    "category": "Refreshers",
+    "price": 10500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "159yyqq",
+    "name": "Mutton Marag",
+    "category": "Soups & Shorbas",
+    "price": 29900,
+    "description": "A rich Hyderabadi mutton soup cooked with mutton bones, milk and mild spices. Smooth, creamy and warming.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "92t2tf",
+    "name": "Manchow Crunch",
+    "category": "Soups & Shorbas",
+    "price": 17900,
+    "description": "Indo-Chinese soup with mixed vegetables, garlic, ginger and soy sauce. Hot and spicy, topped with crispy fried noodles.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1kwzb5y",
+    "name": "Hot & Sour Firepot",
+    "category": "Soups & Shorbas",
+    "price": 17900,
+    "description": "Spicy and tangy Indo-Chinese soup with vegetables, chilli, vinegar and soy sauce.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "19t6psq",
+    "name": "Tamatar Dhaniya Shorba",
+    "category": "Soups & Shorbas",
+    "price": 17900,
+    "description": "Indian-style tomato soup with fresh coriander and mild spices. Light, tangy and smooth.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "4gdeb2",
+    "name": "Jade Soup",
+    "category": "Soups & Shorbas",
+    "price": 17900,
+    "description": "A light green soup made with spinach and fresh vegetables. Mild and soothing.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "9vp0lr",
+    "name": "Desi Wok Spinach",
+    "category": "Soups & Shorbas",
+    "price": 17900,
+    "description": "",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "qyxrw1",
+    "name": "Cream Of Mushroom Soup",
+    "category": "Soups & Shorbas",
+    "price": 17900,
+    "description": "Creamy soup made with fresh mushrooms, butter and cream.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1ab9eze",
+    "name": "Loaded Chicken Fries",
+    "category": "Small Plates",
+    "price": 29900,
+    "description": "Crispy fries topped with spicy chicken pieces, cheese sauce and mayo.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "eizahe",
+    "name": "Cheese Loaded Fries",
+    "category": "Small Plates",
+    "price": 24900,
+    "description": "Crispy fries covered with warm melted cheese sauce.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "6lkrxu",
+    "name": "French Fries",
+    "category": "Small Plates",
+    "price": 14900,
+    "description": "Classic potato fries, fried till golden and lightly salted.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "v0v7zs",
+    "name": "Potato Cheese Shots",
+    "category": "Small Plates",
+    "price": 14900,
+    "description": "Small fried potato bites filled with melted cheese.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "12yrl21",
+    "name": "Potato Wedges",
+    "category": "Small Plates",
+    "price": 14900,
+    "description": "Thick skin-on potato wedges seasoned with herbs and spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1frvh1q",
+    "name": "Jalapeño Cheese Shots",
+    "category": "Small Plates",
+    "price": 14900,
+    "description": "Fried bites filled with cheese and chopped jalapeño, with a mild spicy kick.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "1x7wck0",
+    "name": "Potato Smilies",
+    "category": "Small Plates",
+    "price": 14900,
+    "description": "Smiley-shaped potato snacks — a kids' favourite.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "1p4jnyq",
+    "name": "Honey Chilli Potato",
+    "category": "Small Plates",
+    "price": 19900,
+    "description": "Crispy potato fingers tossed in honey, chilli and garlic sauce with sesame seeds.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1xuugu3",
+    "name": "Roasted Papad",
+    "category": "Small Plates",
+    "price": 5500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1y46xsi",
+    "name": "Sichuan 65",
+    "category": "Indo-Asian Starters",
+    "price": 29500,
+    "description": "Crispy bites tossed in hot Sichuan sauce with garlic and red chillies — an Indo-Chinese twist on the classic 65. Choose chicken, fish or egg.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1r7n7sl",
+    "name": "Shangrila",
+    "category": "Indo-Asian Starters",
+    "price": 25500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1sjel2g",
+    "name": "Karimnagar Kodi Wings",
+    "category": "Indo-Asian Starters",
+    "price": 32900,
+    "description": "Telangana-style chicken wings marinated in red chilli and local spices, then fried. Crispy, juicy and very spicy.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "v36cz3",
+    "name": "Kara Kara Chicken",
+    "category": "Indo-Asian Starters",
+    "price": 32900,
+    "description": "Crispy fried chicken pieces in a spicy seasoning.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "1k1dyis",
+    "name": "Naku Mukka",
+    "category": "Indo-Asian Starters",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "11ezigk",
+    "name": "Fuyong",
+    "category": "Indo-Asian Starters",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "9v84ip",
+    "name": "Chilli Bang Bang",
+    "category": "Indo-Asian Starters",
+    "price": 24900,
+    "description": "Crispy bites tossed in a creamy, sweet and spicy chilli sauce. Veg and non-veg options.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1l8qae4",
+    "name": "Rampuri",
+    "category": "Indo-Asian Starters",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "mqj73d",
+    "name": "Spinach Paneer Rolls",
+    "category": "Indo-Asian Starters",
+    "price": 29900,
+    "description": "Crispy rolls filled with spinach, soft paneer and mild spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "3mkpu5",
+    "name": "Paneer Cheese Kurkure",
+    "category": "Indo-Asian Starters",
+    "price": 29900,
+    "description": "Paneer and cheese in a crunchy crumb, fried.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "aasxw4",
+    "name": "Crispy Baby Corn Fingers",
+    "category": "Indo-Asian Starters",
+    "price": 29900,
+    "description": "Baby corn strips in spiced batter, fried till golden.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1w26bbc",
+    "name": "Crispy Corn",
+    "category": "Indo-Asian Starters",
+    "price": 22900,
+    "description": "Sweet corn fried crispy and tossed with onion, capsicum, pepper and spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "uy2oss",
+    "name": "Wok 555",
+    "category": "Indo-Asian Starters",
+    "price": 24900,
+    "description": "A spicy Hyderabad-style Indo-Chinese starter tossed in a hot red sauce. Choose chicken, paneer or egg.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "s4bn70",
+    "name": "Cutso Classic",
+    "category": "Indo-Asian Starters",
+    "price": 29900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "febkz0",
+    "name": "Pocket Fish",
+    "category": "Indo-Asian Starters",
+    "price": 39900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "17f7d8c",
+    "name": "Cutso Spicy Fish",
+    "category": "Indo-Asian Starters",
+    "price": 39900,
+    "description": "Fried fish tossed in a hot and spicy house-style sauce.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1d6fkc9",
+    "name": "Loose Prawns",
+    "category": "Indo-Asian Starters",
+    "price": 39900,
+    "description": "Prawns in a spicy batter, deep fried — a popular Andhra-style starter.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "kes909",
+    "name": "Saute Prawns",
+    "category": "Indo-Asian Starters",
+    "price": 39900,
+    "description": "Juicy prawns quickly cooked with garlic, onion and peppers.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1hzmbdk",
+    "name": "Honey Chili Lotus Stem",
+    "category": "Indo-Asian Starters",
+    "price": 32900,
+    "description": "Crispy lotus stem tossed in honey, chilli and garlic sauce with sesame seeds.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1bfjozg",
+    "name": "Crispy Water Chestnut Pepper Toss",
+    "category": "Indo-Asian Starters",
+    "price": 32900,
+    "description": "Crispy water chestnut tossed with black pepper, garlic and spring onion.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "wph1lp",
+    "name": "Pepper Chicken",
+    "category": "Indo-Asian Starters",
+    "price": 32900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "15unfbp",
+    "name": "Mongolian Chicken",
+    "category": "Indo-Asian Starters",
+    "price": 33500,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "iv7zvt",
+    "name": "Murgh Tikka Multani",
+    "category": "Tandoor & Grill",
+    "price": 37900,
+    "description": "Boneless chicken in yogurt and spicy Multani masala, cooked in the tandoor.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1066rmb",
+    "name": "Murgh Malai Tikka",
+    "category": "Tandoor & Grill",
+    "price": 37900,
+    "description": "Boneless chicken in cream, cheese and mild spices, cooked in the tandoor. Creamy, not spicy.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1uzixnw",
+    "name": "Pahadi Murgh Angaar",
+    "category": "Tandoor & Grill",
+    "price": 37900,
+    "description": "Chicken in a green paste of mint, coriander and green chillies, grilled in the tandoor.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1xrvd3c",
+    "name": "Sikandari Murgh Tangdi",
+    "category": "Tandoor & Grill",
+    "price": 37900,
+    "description": "Chicken drumsticks in yogurt and rich Mughlai spices, roasted in the tandoor.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "z8bf07",
+    "name": "Jhinga Angare",
+    "category": "Tandoor & Grill",
+    "price": 39900,
+    "description": "Prawns in red chilli, yogurt and spices, cooked in the tandoor.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1lyduj2",
+    "name": "Ajwaini Mahi Tikka",
+    "category": "Tandoor & Grill",
+    "price": 39900,
+    "description": "Fish with ajwain, yogurt and spices, grilled in the tandoor.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1luuoa9",
+    "name": "Gulnaar Paneer Tikka",
+    "category": "Tandoor & Grill",
+    "price": 32900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1dvb1ei",
+    "name": "Ambiya Paneer Tikka",
+    "category": "Tandoor & Grill",
+    "price": 32900,
+    "description": "Paneer with raw mango, yogurt and spices, grilled in the tandoor. Smoky and tangy.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1327h57",
+    "name": "Paneer Malai Tikka",
+    "category": "Tandoor & Grill",
+    "price": 32900,
+    "description": "Paneer in cream, cheese and mild spices, grilled in the tandoor.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "vjg04j",
+    "name": "Subz Shami Kebab",
+    "category": "Tandoor & Grill",
+    "price": 32900,
+    "description": "Soft patties of mixed vegetables and chana dal, a Mughlai-style kebab.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "cnhkll",
+    "name": "Malai Broccoli",
+    "category": "Tandoor & Grill",
+    "price": 32900,
+    "description": "Broccoli in cream, cheese and mild spices, grilled in the tandoor.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "10t9d8v",
+    "name": "Mamamiya Grilled Wings",
+    "category": "Tandoor & Grill",
+    "price": 37900,
+    "description": "Chicken wings in South Asian spices and yogurt, grilled smoky.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "1yrh2nn",
+    "name": "Lucknowi Paneer Tikka",
+    "category": "Tandoor & Grill",
+    "price": 39900,
+    "description": "Soft paneer in delicate Awadhi spices, cream and herbs, gently charred.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1lfkwky",
+    "name": "Chicken Seekh Kebab",
+    "category": "Tandoor & Grill",
+    "price": 39900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "o5e68n",
+    "name": "Stuffed & Stacked Chicken Tikka",
+    "category": "Tandoor & Grill",
+    "price": 39900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1bw999s",
+    "name": "Kodi Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 32900,
+    "description": "Andhra-style dry chicken fry with onion, curry leaves, green chillies and spicy masala.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "197q8ls",
+    "name": "Telangana Mamsam Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 44900,
+    "description": "Telangana-style dry mutton fry, slow cooked with onion, garlic and hot spices.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "cybr80",
+    "name": "Korameenu Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 44900,
+    "description": "Murrel fish (korameenu) in red chilli and spices, fried. A Telugu favourite.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1uy6j4m",
+    "name": "Mutton Liver Pepper Fry",
+    "category": "Telugu Vepudu",
+    "price": 44900,
+    "description": "Mutton liver with black pepper, onion and curry leaves.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "sy7csq",
+    "name": "Karivepaku Boti Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 34900,
+    "description": "Goat boti cooked dry with curry leaves, pepper and spices.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "1s2z22y",
+    "name": "Gongura Boti Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 34900,
+    "description": "Goat boti cooked dry with tangy gongura leaves — a true Telangana taste.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "n860wn",
+    "name": "Karivepaku Paneer Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 29900,
+    "description": "Paneer tossed dry with curry leaves, pepper and Andhra spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1luf3mt",
+    "name": "Veg Liver Fry",
+    "category": "Telugu Vepudu",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "1iv8h01",
+    "name": "Talakaya Vepudu",
+    "category": "Telugu Vepudu",
+    "price": 44900,
+    "description": "Goat head meat slow cooked and fried dry with spicy Telangana masala.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "s02cjw",
+    "name": "Paya Fry",
+    "category": "Telugu Vepudu",
+    "price": 44900,
+    "description": "Goat trotters slow cooked till soft, then fried dry with onion and spices.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "1di78k1",
+    "name": "Today's Special Korameenu Fry",
+    "category": "Today's Special",
+    "price": 39500,
+    "description": "2 pieces of fat korameenu (motta fish) fry",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1ax8ucf",
+    "name": "Chicken Sambar Rice",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 27900,
+    "description": "Rice with spicy lentil-and-tamarind sambar cooked with chicken — South Indian comfort food.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "ix1dre",
+    "name": "Sambar Rice",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 19900,
+    "description": "Rice with lentil and tamarind sambar, vegetables and spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "lcfqms",
+    "name": "Avakai Pappu Annam & Omelette",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 24900,
+    "description": "Hot rice with Andhra dal and spicy avakai mango pickle, served with an omelette.",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "105442r",
+    "name": "Kheema Pav",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 39900,
+    "description": "Spicy minced meat with onion, tomato and spices, served with buttered pav.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "1d8qunu",
+    "name": "Chicken Shawarma",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 19900,
+    "description": "Soft wrap with smoky tandoori chicken, veggies and creamy garlic sauce.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "38i21g",
+    "name": "Cutso Special Shawarma",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 22900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "17haivr",
+    "name": "Tandoori Chicken Sandwich",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 19900,
+    "description": "Toasted bread with smoky tandoori chicken, veggies and creamy sauce.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1z0v5p",
+    "name": "Tandoori Paneer Sandwich",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 19900,
+    "description": "Toasted bread with smoky tandoori paneer, veggies and creamy sauce.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "wxfp2a",
+    "name": "Curd Rice",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 14500,
+    "description": "Rice with fresh curd, tempered with mustard seeds, curry leaves and green chillies.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1d6ysg",
+    "name": "Tandoori Paneer Shawarma",
+    "category": "Shawarma, Sandwiches & Comfort Bowls",
+    "price": 19900,
+    "description": "Indian shawarma with grilled paneer, in-house mayo and veggies.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1omh029",
+    "name": "Gongura Gravy",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Tangy Andhra-style curry with gongura leaves, onion and red chillies.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "pe10xd",
+    "name": "Kothimeera Kura",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Telugu-style curry with lots of fresh coriander, green chillies and spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1fe1mh4",
+    "name": "Kolhapuri Laal Angaar",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "A fiery red curry from Kolhapur with dry red chillies, coconut and strong spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "k9dnyv",
+    "name": "Old Dilli Makhanwala",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Delhi-style butter gravy with tomato, butter, cream and mild spices.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "6nhprw",
+    "name": "Chettinad Pepper Kari",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Tamil Nadu-style curry with black pepper, roasted spices and coconut.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "pdjoss",
+    "name": "Andhra Mushroom Masala",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Mushrooms in a spicy Andhra-style onion and tomato gravy.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "r6jlmn",
+    "name": "Kofta Curry",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Soft dumplings in a rich onion, tomato and cashew gravy.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1xxct9q",
+    "name": "Murgh Noorani",
+    "category": "Curries & Gravies",
+    "price": 32900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "ddlx95",
+    "name": "Punjabi Rara Chicken",
+    "category": "Curries & Gravies",
+    "price": 32900,
+    "description": "Chicken pieces and minced chicken in a thick, spicy Punjabi gravy.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "6twf33",
+    "name": "Kashmiri Mutton Rogan Josh",
+    "category": "Curries & Gravies",
+    "price": 44900,
+    "description": "Tender mutton slow cooked with Kashmiri chillies, yogurt and fragrant spices.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1ljsy5m",
+    "name": "Korameenu Pulusu",
+    "category": "Curries & Gravies",
+    "price": 44900,
+    "description": "Murrel fish in a tangy tamarind gravy — a classic Andhra taste.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "zikq28",
+    "name": "Pasha Bhai Paya Masala",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Goat trotters slow cooked in a thick, spicy masala, Hyderabadi style.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "1jepslh",
+    "name": "Babai Boti Kura",
+    "category": "Curries & Gravies",
+    "price": 29900,
+    "description": "Goat boti in a spicy Telangana-style gravy.",
+    "veg": false,
+    "customisable": true
+  },
+  {
+    "id": "112w5ye",
+    "name": "Dal",
+    "category": "Curries & Gravies",
+    "price": 19900,
+    "description": "Yellow lentils tempered with ghee, garlic, cumin and curry leaves.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1jqqq3x",
+    "name": "Cutso Chicken Curry",
+    "category": "Curries & Gravies",
+    "price": 32900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "18gonrz",
+    "name": "Cutso Mutton Curry",
+    "category": "Curries & Gravies",
+    "price": 44900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "15lkgw0",
+    "name": "Prawn Tikka Masala",
+    "category": "Curries & Gravies",
+    "price": 44900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1ouhq2f",
+    "name": "Egg Masala",
+    "category": "Curries & Gravies",
+    "price": 24500,
+    "description": "Eggs in a rich masala gravy with aromatic spices and herbs.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1qtxe5r",
+    "name": "Royal Vegetable Handi",
+    "category": "Curries & Gravies",
+    "price": 29500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "ryegl8",
+    "name": "Dragon Fire Fried Rice",
+    "category": "Fried Rice",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "xam68l",
+    "name": "Guntur Chilli Fried Rice",
+    "category": "Fried Rice",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1477nvc",
+    "name": "Burnt Garlic Fried Rice",
+    "category": "Fried Rice",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "9niog6",
+    "name": "65 Fried Rice",
+    "category": "Fried Rice",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1lecozf",
+    "name": "Tandoori Fried Rice",
+    "category": "Fried Rice",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1roim4o",
+    "name": "Singaporean Rice",
+    "category": "Fried Rice",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1i051nu",
+    "name": "Four Trouble Rice",
+    "category": "Fried Rice",
+    "price": 39900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1nagjhc",
+    "name": "Mexican Fried Rice",
+    "category": "Fried Rice",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "14evi48",
+    "name": "Jeera Rice",
+    "category": "Fried Rice",
+    "price": 19500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "3f028a",
+    "name": "Dragon Fire Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1y6jmtp",
+    "name": "Guntur Chilli Fried Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "m24hsg",
+    "name": "Burnt Garlic Fried Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "6tv2v2",
+    "name": "65 Fried Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "ggy9ih",
+    "name": "Hakka Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1du7r8q",
+    "name": "Singaporean Fried Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "vzzx7w",
+    "name": "Four Trouble Fried Noodles",
+    "category": "Noodles",
+    "price": 39900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "hbwqew",
+    "name": "Mexican Fried Noodles",
+    "category": "Noodles",
+    "price": 24900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1yg4ej7",
+    "name": "Tandoori Fried Noodles",
+    "category": "Noodles",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1a789s7",
+    "name": "Chilli Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "ohmjqw",
+    "name": "Manchurian Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "14s8qk5",
+    "name": "Schezwan Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "r6c0dx",
+    "name": "Lemon Butter Garlic Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1va9op9",
+    "name": "Hong Kong Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "y7xkof",
+    "name": "Hot Garlic Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "83n415",
+    "name": "Sweet & Sour Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "8kf03h",
+    "name": "Broccoli Oriental Gravy",
+    "category": "Chinese Gravy",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "2yb6l5",
+    "name": "Murgh Dum Biryani",
+    "category": "Biryanis",
+    "price": 24900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1qtaba0",
+    "name": "Dawath Ka Gosht Dum Biryani (Mutton)",
+    "category": "Biryanis",
+    "price": 34900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "4vqz1c",
+    "name": "Kheema Gosht Biryani",
+    "category": "Biryanis",
+    "price": 49900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1547xiv",
+    "name": "MLA Potlam Biryani",
+    "category": "Biryanis",
+    "price": 49900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "d8bcuy",
+    "name": "Subz Dum Biryani",
+    "category": "Biryanis",
+    "price": 29900,
+    "description": "",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "lyopn6",
+    "name": "Deccani Paneer Biryani",
+    "category": "Biryanis",
+    "price": 34900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1kudz9f",
+    "name": "Veg Kheema Dum Biryani",
+    "category": "Biryanis",
+    "price": 34900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "zduxym",
+    "name": "Gutti Vankaya Dum Biryani",
+    "category": "Biryanis",
+    "price": 34900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "msfekj",
+    "name": "Egg Biryani",
+    "category": "Biryanis",
+    "price": 34900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1ymv2gp",
+    "name": "Mutton Ghee Roast Biryani",
+    "category": "Biryanis",
+    "price": 49900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1f7e7mv",
+    "name": "Chicken Ghee Roast Biryani",
+    "category": "Biryanis",
+    "price": 39900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "mjfr8h",
+    "name": "Extra Chicken Piece",
+    "category": "Biryanis",
+    "price": 12000,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "12geakf",
+    "name": "Mutton Ghee Roast Pulao",
+    "category": "Pulaos",
+    "price": 44900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "u2hvdu",
+    "name": "Chicken Fry Piece Pulao",
+    "category": "Pulaos",
+    "price": 36900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "s6k0q0",
+    "name": "Mutton Kheema Pulao",
+    "category": "Pulaos",
+    "price": 49900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "15tiq8z",
+    "name": "Veg Kheema Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1mrwluk",
+    "name": "Kaju Paneer Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "16i6hgu",
+    "name": "Gutti Vankaya Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "10t6c8y",
+    "name": "Palnadu Mutton Pulao",
+    "category": "Pulaos",
+    "price": 44900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "84p50w",
+    "name": "Palnadu Chicken Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "18cj8xd",
+    "name": "Konaseema Kodi Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "fdptqp",
+    "name": "Konaseema Mutton Pulao",
+    "category": "Pulaos",
+    "price": 44900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1fpsp4i",
+    "name": "Rajugari Kodi Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "d2umhe",
+    "name": "Rajugari Mutton Pulao",
+    "category": "Pulaos",
+    "price": 44900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "yvkonh",
+    "name": "Chicken Ghee Roast Pulao",
+    "category": "Pulaos",
+    "price": 34900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "1ur9tg7",
+    "name": "Naan",
+    "category": "Breads & Tandoori Paratha",
+    "price": 5900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "pdx79z",
+    "name": "Tandoori Roti",
+    "category": "Breads & Tandoori Paratha",
+    "price": 4900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "fhrpj5",
+    "name": "Rumali Roti",
+    "category": "Breads & Tandoori Paratha",
+    "price": 5900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "q9wht8",
+    "name": "Mutton Kheema Paratha",
+    "category": "Breads & Tandoori Paratha",
+    "price": 24900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "55m887",
+    "name": "Veg Kheema Paratha",
+    "category": "Breads & Tandoori Paratha",
+    "price": 14900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "qkydxm",
+    "name": "Aloo Pyaaz Paratha",
+    "category": "Breads & Tandoori Paratha",
+    "price": 12900,
+    "description": "",
+    "veg": true,
+    "customisable": true
+  },
+  {
+    "id": "17v88z9",
+    "name": "Paneer Paratha",
+    "category": "Breads & Tandoori Paratha",
+    "price": 14900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1oh1b5d",
+    "name": "Methi Paratha",
+    "category": "Breads & Tandoori Paratha",
+    "price": 9900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1o9so0h",
+    "name": "Classic Chocolate Cookie",
+    "category": "Desserts Bar",
+    "price": 9900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "17y7y01",
+    "name": "French Vanilla Soft Serve",
+    "category": "Desserts Bar",
+    "price": 9900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "p88nee",
+    "name": "Chocolate Soft Serve",
+    "category": "Desserts Bar",
+    "price": 11900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1g5f0b9",
+    "name": "Tres Leches",
+    "category": "Desserts Bar",
+    "price": 27900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "4bc10x",
+    "name": "Tiramisu",
+    "category": "Desserts Bar",
+    "price": 29900,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "159atup",
+    "name": "Combo Classic Chocolate Cookie",
+    "category": "Desserts Bar",
+    "price": 18900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "13s557e",
+    "name": "Combo Double Chocolate Cookie",
+    "category": "Desserts Bar",
+    "price": 19900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "l7urvx",
+    "name": "Very Berry Sundae",
+    "category": "Desserts Bar",
+    "price": 11900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "12cajn9",
+    "name": "Chocolate Sundae",
+    "category": "Desserts Bar",
+    "price": 14900,
+    "description": "Swirling chocolate and vanilla ice cream topped with chocolate.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1ek4ngp",
+    "name": "Chilly-Guava Sundae",
+    "category": "Desserts Bar",
+    "price": 19900,
+    "description": "Vanilla ice cream with spicy-sweet guava crush.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1pvdw3r",
+    "name": "Choco-Velvet Drop Sundae",
+    "category": "Desserts Bar",
+    "price": 19900,
+    "description": "Vanilla ice cream dusted with cocoa, with hot chocolate syrup to pour over.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "10lt27z",
+    "name": "Biscoff Sundae",
+    "category": "Desserts Bar",
+    "price": 14900,
+    "description": "Vanilla ice cream layered with Lotus Biscoff spread and crushed biscuits.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "10to80a",
+    "name": "Affogato",
+    "category": "Desserts Bar",
+    "price": 19900,
+    "description": "A shot of black coffee poured over vanilla ice cream.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1bw4edn",
+    "name": "Chocolate Brownie",
+    "category": "Desserts Bar",
+    "price": 15500,
+    "description": "",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "bx3aja",
+    "name": "Death By Chocolate",
+    "category": "Desserts Bar",
+    "price": 22500,
+    "description": "Fudgy brownie with in-house soft serve and caramel or chocolate sauce.",
+    "veg": false,
+    "customisable": false
+  },
+  {
+    "id": "azjw5n",
+    "name": "Sithapal Tres Leches",
+    "category": "Desserts Bar",
+    "price": 29500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1gpjoi7",
+    "name": "Cinnamon Roll",
+    "category": "Desserts Bar",
+    "price": 27900,
+    "description": "Soft, fluffy roll with buttery cinnamon sugar and cream cheese glaze.",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1yhpy8a",
+    "name": "Double Chocolate Cookie",
+    "category": "Desserts Bar",
+    "price": 12900,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "ra5iri",
+    "name": "Water Bottle (1 L)",
+    "category": "Bottled Beverages",
+    "price": 3000,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "kzee8d",
+    "name": "Red Bull",
+    "category": "Bottled Beverages",
+    "price": 12500,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1vpfxzl",
+    "name": "Ginger Ale",
+    "category": "Bottled Beverages",
+    "price": 6000,
+    "description": "",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "1igxr87",
+    "name": "Soft Drink",
+    "category": "Bottled Beverages",
+    "price": 4500,
+    "description": "Thums Up, Sprite, Fanta or Limca",
+    "veg": true,
+    "customisable": false
+  },
+  {
+    "id": "r64kpp",
+    "name": "Diet Coke Can",
+    "category": "Bottled Beverages",
+    "price": 5000,
+    "description": "A can of Diet Coke",
+    "veg": true,
+    "customisable": false
+  }
+]

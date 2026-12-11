@@ -1,36 +1,20 @@
-# NURTURE dine-in ordering
+# Cutso Social
 
-From this directory, run Node.js 24 or later. Set `NURTURE_DEMO=1` before running `node server.mjs` for an in-memory demo. Open http://127.0.0.1:8080/staff as `staff` with password `demo`. Open the P4 guest link from **Table menu links** in another browser session. Add a dish, review the order, send it, then accept it on the service desk. The guest view updates automatically.
+One Node service powers the guest site, menu, signed table QR ordering, pickleball reservations, and staff dashboard. The billing till reuses NURTURE's receipts, kitchen tickets and day-end tools. No automation service is required.
 
-## Venue deployment
+## Try it locally
 
-Deploy this directory as one Docker service with HTTPS and a persistent disk. Route the service domain root to port 8080 and use GET /health for health checks. Run one instance per venue. SQLite keeps orders across restarts if its directory is on the persistent disk. The domain should be used only by this application.
+From the repository root, set `NURTURE_DEMO=1` and `NURTURE_MENU=ordering/cutso-menu.json`, then run `node ordering/server.mjs` on Node 24 or later. Use http://127.0.0.1:8080/ for the guest site and http://127.0.0.1:8080/staff for the dashboard. Demo login is `staff` / `demo`. The demo database is in memory unless a database path is provided.
 
-Set these environment variables in the host's secret and configuration settings.
+## Deploy the service
 
-| Variable | Value |
-| --- | --- |
-| NURTURE_SECRET | Random signing secret at least 32 characters long. Changing it invalidates printed table links. |
-| NURTURE_STAFF_PASSWORD | Random staff password at least 16 characters long. Username is staff. |
-| NURTURE_TABLES | Comma-separated venue table IDs such as P4,P5. |
-| NURTURE_DB | SQLite path in a writable persistent directory, such as /data/orders.sqlite. |
-| NURTURE_MENU | Absolute path to the venue's menu JSON. Copy the example schema and replace it with the venue's actual dishes and prices in paise. |
+1. Build from the repository root with `docker build -f ordering/Dockerfile -t cutso-social .`. Deploy this image as a single HTTPS web service. Route to port 8080 and use `/health` as the health check.
+2. Attach a writable persistent volume at `/data`. Start from [the example environment file](.env.example). Set a unique signing secret of 32 characters or more, and a unique staff password of 16 characters or more through the host's secret settings. Keep the signing secret stable so printed QR cards keep working.
+3. Review the 204-item menu snapshot and confirm actual prices, table IDs, court hours and slot duration. The supplied schedule is copied from the older Cutso site configuration and should be confirmed with staff.
+4. Use one designated browser for billing. Open POS Settings, enter the business details, set and verify GST and price settings as applicable, and test the on-site printer. The initial GST rate is zero until configured. Keep backups from POS Settings. This till stores bills on the device while food orders and bookings are shared through the server.
+5. Test a signed table order on a guest phone. Accept it from `/staff`, choose Open in Billing, add to the bill, and test the kitchen ticket and receipt. Test a second booking attempt for the same court slot and confirm the first booking from the same dashboard.
+6. Print table QR cards from Staff and place them on the matching tables. Apply request limits at the HTTPS proxy for staff login, booking requests, and order submissions. Back up the SQLite volume using the hosting provider's consistent backup or SQLite's backup mechanism.
 
-Use a strong password and configure request limits at the HTTPS proxy, especially for staff authentication and new order submissions. Keep table URLs limited to diners at the venue. Copy each URL from the service desk and use it as the destination for that table's printed QR. Run a two-device acceptance check at the venue before printing the codes. Reuse the signing secret across deployments. Back up the database using SQLite's backup mechanism or the hosting provider's consistent snapshots.
+The booking flow requests staff confirmation. It has no online payments or guest contact notifications. Use the guest booking page to check status. The site supports manual kitchen notes and requires venue staff to confirm menu variations. The owner can add payment/contact integrations later if needed.
 
-GitHub Pages hosts the existing marketing tools. It cannot host this Node.js process. This service uses polling to refresh orders and statuses. Payment and POS integration are outside this service.
-
-## Pickleball bookings
-
-Guests open `/courts` to see available slots. Staff use `/staff/courts` to confirm or decline requests and cancel confirmed reservations. Pending requests hold the slot. Declining or cancelling releases it. Guests can follow the request status in the browser where they booked. No payment or contact details are collected.
-
-The local demo includes one court with 60-minute slots. For venue deployment, configure these variables according to your actual court availability.
-
-| Variable | Example |
-| --- | --- |
-| NURTURE_COURTS | `{"court-1":"Pickleball Court"}` |
-| NURTURE_COURT_HOURS | `07:00-22:00` daily, Asia/Kolkata time |
-| NURTURE_COURT_MINUTES | `60` |
-| NURTURE_COURT_BOOKING_DAYS | `7` including today |
-
-Add venue-specific limits at the reverse proxy for booking requests before publishing the booking link. The booking page uses the configured daily hours across all courts. Update the service configuration for venue-specific operating hours before launch.
+The public NURTURE GitHub Pages workflow serves static files. Use a Node/Docker host for this service.

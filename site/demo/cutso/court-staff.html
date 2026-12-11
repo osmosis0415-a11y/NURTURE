@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Court bookings — Cutso Social demo (staff)</title>
+<style>
+  :root { --bg:#fbf6ee; --ink:#1f1410; --muted:#8a776b; --line:#eadfce; --card:#fffdf9; --esp:#1f1410; --tur:#e0a526; --red:#b3261e; --green:#1f8a4c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { background:var(--esp); color:#f6ead8; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px; position:sticky; top:0; z-index:5; }
+  header b { font-size:18px; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  button { font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--line); background:#fff; padding:8px 12px; }
+  .primary { background:var(--tur); border-color:var(--tur); font-weight:600; }
+  .danger { color:var(--red); border-color:#f0c9c6; }
+  .days { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
+  .day { flex:none; min-width:62px; text-align:center; }
+  .day.on { background:var(--esp); color:#fff; border-color:var(--esp); }
+  .stats { display:flex; gap:16px; margin:14px 0; color:var(--muted); font-size:14px; flex-wrap:wrap; }
+  .stats b { color:var(--ink); }
+  .row { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:8px; }
+  .row.booked { border-left:5px solid var(--green); }
+  .row.blocked { border-left:5px solid var(--muted); background:#f3eee6; }
+  .row.past { opacity:.55; }
+  .time { font-weight:700; }
+  .who a { color:inherit; }
+  .muted { color:var(--muted); font-size:13px; }
+  .code { font-family:ui-monospace, monospace; background:#f3ead9; padding:1px 6px; border-radius:6px; }
+  .note { background:#fff4d6; border:1px solid #f0d58a; padding:10px 14px; border-radius:10px; margin-bottom:12px; font-size:14px; }
+  .center { text-align:center; padding:60px 16px; }
+</style>
+</head>
+<body>
+<div style="background:#e0a526;color:#1f1410;text-align:center;padding:7px 10px;font-size:12.5px;font-weight:600">NURTURE demo — staff view of demo court bookings made on this device.</div>
+<header><b>Court bookings</b><span id="who" class="muted" style="color:#d9c6b0"></span></header>
+<main id="app"><p class="center">Loading…</p></main>
+<script type="module">
+  import * as B from "./booking.js";
+  const app = document.getElementById("app");
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const days = [...Array(B.BOOKING_CONFIG.daysAhead)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 1); return d; });
+  let date = B.dateKey(new Date()), data = { slots: {}, bookings: {} }, unsub = null;
+
+  function signInView(msg) {
+    app.innerHTML = `<div class="center"><h2>Staff sign-in</h2><p class="muted">Only Cutso's approved Google accounts can see bookings.</p>
+      ${msg ? `<p style="color:var(--red)">${esc(msg)}</p>` : ""}<button class="primary" id="si">Sign in with Google</button></div>`;
+    document.getElementById("si").onclick = () => B.ownerSignIn().catch((e) => signInView(e.message));
+  }
+
+  function draw() {
+    const times = B.slotTimes();
+    const booked = times.filter((t) => data.slots[t] === "booked").length;
+    const blocked = times.filter((t) => data.slots[t] === "blocked").length;
+    const players = Object.values(data.bookings).reduce((a, b) => a + (b.players || 0), 0);
+    app.innerHTML = `
+      ${B.isDemo() ? '<div class="note">Preview mode: showing bookings saved in this browser only. Add the Firebase config in booking.js to go live.</div>' : ""}
+      ${data.error ? `<div class="note" style="border-color:#f0c9c6;background:#fdf1f0">${esc(data.error)} <button id="so2">Switch account</button></div>` : ""}
+      <div class="days">${days.map((d) => { const k = B.dateKey(d); return `<button class="day ${k === date ? "on" : ""}" data-d="${k}">${d.toLocaleDateString("en-IN", { weekday: "short" })}<br><b>${d.getDate()}</b></button>`; }).join("")}</div>
+      <div class="stats"><span><b>${booked}</b> booked</span><span><b>${blocked}</b> blocked</span><span><b>${times.length - booked - blocked}</b> free</span><span><b>${players}</b> players</span>
+        ${B.BOOKING_CONFIG.pricePerSlot ? `<span>Expected <b>₹${(booked * B.BOOKING_CONFIG.pricePerSlot).toLocaleString("en-IN")}</b></span>` : ""}</div>
+      ${times.map((t) => {
+        const st = data.slots[t], bk = data.bookings[t], past = B.isPast(date, t);
+        const when = `${B.label12(t)} – ${B.label12(B.endTime(t))}`;
+        let mid = '<span class="muted">Free</span>', act = past ? "" : `<button data-block="${t}">Block</button>`;
+        if (st === "booked") {
+          mid = bk ? `<div class="who"><b>${esc(bk.name)}</b> · ${esc(bk.players)} players · <span class="code">${esc(bk.code)}</span><br>
+            <a href="tel:+91${esc(bk.phone)}">${esc(bk.phone)}</a> · <a href="https://wa.me/91${esc(bk.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+            ${bk.note ? `<div class="muted">${esc(bk.note)}</div>` : ""}</div>` : '<span class="muted">Booked</span>';
+          act = `<button class="danger" data-free="${t}" data-kind="cancel">Cancel</button>`;
+        } else if (st === "blocked") {
+          mid = '<span class="muted">Blocked by staff</span>';
+          act = `<button data-free="${t}" data-kind="unblock">Unblock</button>`;
+        }
+        return `<div class="row ${st || ""} ${past ? "past" : ""}"><div><div class="time">${when}</div>${mid}</div><div>${act}</div></div>`;
+      }).join("")}`;
+    app.querySelectorAll(".day").forEach((b) => (b.onclick = () => { date = b.dataset.d; listen(); }));
+    app.querySelectorAll("[data-block]").forEach((b) => (b.onclick = () => B.blockSlot(date, b.dataset.block).catch((e) => alert(e.message))));
+    app.querySelectorAll("[data-free]").forEach((b) => (b.onclick = () => {
+      const t = b.dataset.free, bk = data.bookings[t];
+      const q = b.dataset.kind === "cancel" ? `Cancel ${bk ? bk.name + "'s" : "this"} booking at ${B.label12(t)}? Let the customer know.` : `Unblock ${B.label12(t)}?`;
+      if (confirm(q)) B.freeSlot(date, t).catch((e) => alert(e.message));
+    }));
+    const so2 = document.getElementById("so2"); if (so2) so2.onclick = () => B.ownerSignOut();
+  }
+
+  async function listen() {
+    if (unsub) unsub();
+    data = { slots: {}, bookings: {} };
+    draw();
+    unsub = await B.watchDayOwner(date, (d) => { data = d; draw(); });
+  }
+
+  B.onOwner((user) => {
+    document.getElementById("who").innerHTML = user ? `${esc(user.email)} ${B.isDemo() ? "" : '<button id="so" style="margin-left:8px">Sign out</button>'}` : "";
+    const so = document.getElementById("so"); if (so) so.onclick = () => B.ownerSignOut();
+    if (user) listen(); else { if (unsub) unsub(); signInView(); }
+  });
+</script>
+</body>
+</html>

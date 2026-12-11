@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NURTURE · Pickleball</title><style>
-:root{color-scheme:light;--ink:#253a2a;--accent:#315a40;--paper:#f8f5ed;--line:#dedccd}
+<title>Cutso Social · Pickleball</title><style>
+:root{color-scheme:light;--ink:#302018;--accent:#77401f;--paper:#fbf6ee;--line:#e7d8c7}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,sans-serif}
 main{max-width:950px;margin:auto;padding:24px 20px 130px}header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:22px}h1{font:clamp(42px,8vw,80px) Georgia,serif;letter-spacing:-.055em;margin:.15em 0}p{line-height:1.5}strong{letter-spacing:.05em}button,input{font:inherit;padding:10px 13px;border:1px solid var(--line);background:#fffdf7;color:inherit;border-radius:8px}button{cursor:pointer;min-height:44px}button:disabled{opacity:.55;cursor:default}button.primary,button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #91642f;outline-offset:3px}input[type=search]{width:min(100%,440px);min-height:44px}nav,.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}.card{background:#fffdf7;border:1px solid var(--line);border-radius:16px;padding:18px}.card h2{font:24px Georgia,serif;margin:10px 0}.card p{margin:8px 0 16px}.card small{color:#506451}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.qty{display:flex;align-items:center;gap:8px}.qty button{min-width:44px}.bottom{position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 20px max(12px,env(safe-area-inset-bottom))}.bottom>div{max-width:910px;margin:auto}.notice{color:#803a26}a{color:var(--accent)}li{margin:6px 0}details{margin-top:16px}dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);width:min(95vw,480px);padding:22px}dialog::backdrop{background:#202a2470}
@@ -9,16 +9,14 @@ main{max-width:950px;margin:auto;padding:24px 20px 130px}header{border-bottom:1p
 label{display:grid;gap:6px;margin-bottom:20px;max-width:300px}select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:inherit}
 </style></head>
 <body><main>
-<header><strong>NURTURE</strong><h1>Pickleball</h1><a id="back" href="/">Dine-in menu</a></header>
+<header><strong>Cutso Social</strong><h1>Pickleball</h1><a id="back" href="/">Cutso Social</a></header>
 <p id="notice" role="status"></p>
 <section id="guest" hidden><label>Booking date <select id="date"></select></label><div id="slots" class="grid"></div></section>
 <section id="receipt" hidden><h2>Your booking</h2><p id="reservation" aria-live="polite"></p><button id="another">Browse other slots</button></section>
-<section id="staff" hidden><h2>Upcoming bookings</h2><button id="refresh">Refresh</button><div id="bookings" class="grid"></div></section>
 <dialog id="confirm"><h2>Request this slot</h2><p id="selection"></p><p>Staff will confirm your booking.</p><p id="problem" role="status"></p>
 <div class="actions"><button id="close">Back</button><button id="submit" class="primary">Request booking</button></div></dialog>
 </main><script>
 const get = id => document.getElementById(id)
-const staff = location.pathname === '/staff/courts'
 const saveKey = 'nurture-court-booking'
 let saved = {}
 try { saved = JSON.parse(localStorage.getItem(saveKey)) || {} } catch {}
@@ -86,36 +84,8 @@ async function showReceipt(booking) {
   get('receipt').hidden=false
   get('reservation').textContent=statuses[booking.status]+' · '+description(booking)
 }
-async function showStaff(force=false) {
-  const data=await api('/api/staff/courts')
-  if(!force && get('bookings').contains(document.activeElement)) return
-  get('bookings').replaceChildren(...data.bookings.map(booking=>{
-    const card=node('article')
-    card.className='card'
-    card.append(node('h2',booking.name),node('p',description(booking)),node('p',statuses[booking.status]))
-    const actions=node('div')
-    actions.className='actions'
-    const act=(label,status)=>button(label,async()=>{
-      for(const control of actions.children) control.disabled=true
-      try {
-        await api('/api/staff/courts/'+booking.id,{status})
-        await showStaff(true)
-        get('notice').textContent='Booking '+status+'.'
-      } catch(error) {
-        report(error)
-        for(const control of actions.children) control.disabled=false
-      }
-    })
-    if(booking.status==='pending') actions.append(act('Confirm','confirmed'),act('Decline','declined'))
-    if(booking.status==='confirmed') actions.append(act('Cancel booking','cancelled'))
-    card.append(actions)
-    return card
-  }))
-  if(!data.bookings.length) get('bookings').append(node('p','No upcoming bookings.'))
-}
 const report=error=>{get('notice').textContent=error.message}
 get('date').onchange=()=>showSlots(get('date').value).catch(report)
-get('refresh').onclick=()=>showStaff(true).catch(report)
 get('close').onclick=()=>{if(!pending) get('confirm').close()}
 get('confirm').oncancel=event=>{if(pending) event.preventDefault()}
 get('another').onclick=()=>{
@@ -155,14 +125,7 @@ get('submit').onclick=async()=>{
     showReceipt(booking).catch(report)
   }
 }
-if(staff) {
-  get('back').href='/staff'
-  get('back').textContent='Food orders'
-  get('staff').hidden=false
-  showStaff().catch(report)
-  setInterval(()=>showStaff().catch(report),5000)
-} else {
-  if(bookingId) showReceipt().catch(report)
+if(bookingId) showReceipt().catch(report)
   else {
     get('guest').hidden=false
     showSlots().catch(report)
@@ -173,6 +136,5 @@ if(staff) {
       get('confirm').showModal()
     }
   }
-  setInterval(()=>showReceipt().catch(report),5000)
-}
+setInterval(()=>showReceipt().catch(report),5000)
 </script></body></html>
