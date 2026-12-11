@@ -1,4 +1,4 @@
-/* NURTURE v1.1 — Interactive Zero-Login Web App Controller */
+/* NURTURE — Editorial SaaS Controller (Zero Sign-In, Private Local Storage) */
 (function () {
   "use strict";
 
@@ -7,15 +7,19 @@
   const STORAGE_CHECKS = "nurture_india_checks_v1";
   const STORAGE_ACTIVE = "nurture_india_active_v1";
 
-  let state = {
+  const state = {
     venues: loadVenues(),
     activeId: null,
-    activeTab: "profile",
+    activeTab: "strategy",
+    expensesSub: "commission",
+    toolkitSub: "stack",
     isAddingNew: false,
     calendarDays: 14,
+    calendarPlatform: "all",
     checks: loadChecks(),
     menuItemsByVenue: {},
   };
+
   state.activeId = localStorage.getItem(STORAGE_ACTIVE) || state.venues[0].id;
   if (!state.venues.some((v) => v.id === state.activeId)) {
     state.activeId = state.venues[0].id;
@@ -59,12 +63,12 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(el._timer);
-    el._timer = setTimeout(() => el.classList.remove("show"), 2400);
+    el._timer = setTimeout(() => el.classList.remove("show"), 2200);
   }
 
   function copyText(text, label) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label || "to clipboard"}!`));
+      navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label || "to clipboard"}`));
     } else {
       const ta = document.createElement("textarea");
       ta.value = text;
@@ -72,7 +76,7 @@
       ta.select();
       document.execCommand("copy");
       document.body.removeChild(ta);
-      showToast(`Copied ${label || "to clipboard"}!`);
+      showToast(`Copied ${label || "to clipboard"}`);
     }
   }
 
@@ -100,51 +104,852 @@
     }
   }
 
-  function renderVenueBar() {
+  function renderChrome() {
     const sel = document.getElementById("venueSelect");
     sel.innerHTML = state.venues
-      .map((v) => `<option value="${E.escHtml(v.id)}" ${v.id === state.activeId ? "selected" : ""}>${E.escHtml(v.name)} (${E.escHtml(v.location)})</option>`)
+      .map(
+        (v) =>
+          `<option value="${E.escHtml(v.id)}" ${v.id === state.activeId ? "selected" : ""}>${E.escHtml(v.name)} — ${E.escHtml(v.location)}</option>`
+      )
       .join("");
-    const v = activeVenue();
-    document.getElementById("venueQuickMeta").textContent =
-      `${v.venueType} • Avg Bill ${E.formatMoney(v.averageCheck, v.currency)} • ${v.copyLanguage}`;
-  }
 
-  function renderTabsNav() {
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+    const v = activeVenue();
+    document.getElementById("venueQuickMeta").innerHTML = `
+      <strong>${E.escHtml(v.name)}</strong><br/>
+      ${E.escHtml(v.venueType)}<br/>
+      Avg bill ${E.formatMoney(v.averageCheck, v.currency)} · ${(v.slowDays || []).map((d) => d.slice(0, 3)).join(", ")} slow
+    `;
+
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      const currentTab = state.isAddingNew ? "profile" : state.activeTab;
+      btn.classList.toggle("active", btn.dataset.tab === currentTab);
     });
   }
 
   function render() {
-    renderVenueBar();
-    renderTabsNav();
+    renderChrome();
     const container = document.getElementById("tabContent");
     const v = activeVenue();
     const pack = E.generateStrategyPack(v, state.calendarDays);
 
     if (state.isAddingNew || state.activeTab === "profile") {
-      container.innerHTML = renderProfileTab(state.isAddingNew ? null : v);
-      bindProfileTab();
+      container.innerHTML = renderProfileView(state.isAddingNew ? null : v);
+      bindProfileView();
     } else if (state.activeTab === "strategy") {
-      container.innerHTML = renderStrategyTab(v, pack);
-      bindStrategyTab();
+      container.innerHTML = renderStrategyView(v, pack);
+      bindStrategyView();
     } else if (state.activeTab === "calendar") {
-      container.innerHTML = renderCalendarTab(v, pack);
-      bindCalendarTab(v, pack);
+      container.innerHTML = renderCalendarView(v, pack);
+      bindCalendarView(v, pack);
     } else if (state.activeTab === "retention") {
-      container.innerHTML = renderRetentionTab(v, pack);
-      bindRetentionTab(v, pack);
+      container.innerHTML = renderRetentionView(v, pack);
+      bindRetentionView(v, pack);
     } else if (state.activeTab === "expenses") {
-      container.innerHTML = renderExpensesTab(v);
-      bindExpensesTab(v);
+      container.innerHTML = renderExpensesView(v);
+      bindExpensesView(v);
     } else if (state.activeTab === "toolkit") {
-      container.innerHTML = renderToolkitTab(v, pack);
-      bindToolkitTab(v, pack);
+      container.innerHTML = renderToolkitView(v, pack);
+      bindToolkitView(v);
     }
   }
 
-  function renderProfileTab(existing) {
+  /* ----------------------------------------------------------------------- */
+  /* 1. Diagnostic & 30-Day Strategy View                                    */
+  /* ----------------------------------------------------------------------- */
+  function renderStrategyView(v, pack) {
+    const d = pack.diagnostic;
+    const s = pack.strategy;
+    const ctx = E.venueContext(v);
+    const slowDays = v.slowDays && v.slowDays.length ? v.slowDays : ["Tuesday", "Wednesday"];
+    const estMonthlyLift = ctx.extraPerDay * slowDays.length * 4 * (Number(v.averageCheck) || 650);
+
+    return `
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">${E.escHtml(v.venueType)} · ${E.escHtml(v.location)}</div>
+          <h1 class="page-title">${E.escHtml(v.name)}</h1>
+          <p class="page-subtitle">Diagnostic assessment, slow-day recovery playbook, and a four-week execution roadmap tailored to your margins and guest mix.</p>
+        </div>
+        <div class="page-actions">
+          <button id="editProfileShortcut" class="btn btn-sm" type="button">Edit venue</button>
+          <button id="goExpensesShortcut" class="btn btn-dark btn-sm" type="button">Commission calculator</button>
+        </div>
+      </div>
+
+      <div class="stat-strip cols-4">
+        <div class="stat-cell">
+          <div class="stat-label">Slow Days Targeted</div>
+          <div class="stat-value">${E.escHtml(slowDays.map((x) => x.slice(0, 3)).join(", "))}</div>
+          <div class="stat-meta">Peak: ${(v.peakDays || []).map((x) => x.slice(0, 3)).join(", ")}</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Current Avg Bill / ADR</div>
+          <div class="stat-value">${E.formatMoney(v.averageCheck, v.currency)}</div>
+          <div class="stat-meta">Target: ${E.formatMoney(v.averageCheck * 1.12, v.currency)} (+12%)</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Est. Monthly Lift</div>
+          <div class="stat-value positive">+${E.formatMoney(estMonthlyLift, v.currency)}</div>
+          <div class="stat-meta">+${ctx.extraPerDay} ${E.escHtml(ctx.unit)} per slow day</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Copy Style</div>
+          <div class="stat-value" style="font-size:17px;margin-top:8px;">${E.escHtml(v.copyLanguage.split("(")[0].trim())}</div>
+          <div class="stat-meta">Zero paid software required</div>
+        </div>
+      </div>
+
+      <div class="note-bar">
+        <strong>Positioning:</strong> ${E.escHtml(d.positioning)}
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Executive Assessment</h2>
+            <p class="panel-desc">${E.escHtml(d.executiveSummary)}</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <div class="stat-label" style="margin-bottom:8px;">Strengths</div>
+            <ul class="clean-list">${d.strengths.map((x) => `<li>${E.escHtml(x)}</li>`).join("")}</ul>
+          </div>
+          <div>
+            <div class="stat-label" style="margin-bottom:8px;">Revenue Leaks</div>
+            <ul class="clean-list">${d.growthLeaks.map((x) => `<li>${E.escHtml(x)}</li>`).join("")}</ul>
+          </div>
+          <div>
+            <div class="stat-label" style="margin-bottom:8px;">48-Hour Quick Wins</div>
+            <ul class="clean-list">${d.quickWins48h.map((x) => `<li>${E.escHtml(x)}</li>`).join("")}</ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">30-Day KPI Targets</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Metric</th><th>Target</th><th>Tracking Method</th></tr></thead>
+              <tbody>
+                ${d.kpis.map((k) => `<tr><td><strong>${E.escHtml(k.metric)}</strong></td><td>${E.escHtml(k.target)}</td><td>${E.escHtml(k.track)}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Effort &amp; Budget Allocation</h2>
+              <p class="panel-desc">Monthly budget: ${E.formatMoney(v.monthlyBudget, v.currency)}</p>
+            </div>
+          </div>
+          ${d.budgetAllocation
+            .map(
+              (b) => `
+            <div class="bar-row">
+              <div class="bar-meta"><span>${E.escHtml(b.label)}</span><strong>${b.pct}%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${b.pct}%;"></div></div>
+            </div>`
+            )
+            .join("")}
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <div class="stat-label" style="margin-bottom:6px;">Slow-Day Recovery Playbook</div>
+            <ul class="clean-list">${s.slowDayPlaybook.map((t) => `<li>${E.escHtml(t)}</li>`).join("")}</ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Four-Week Execution Roadmap</h2>
+            <p class="panel-desc">${E.escHtml(s.northStar)}</p>
+          </div>
+        </div>
+        ${s.weeks
+          .map(
+            (w) => `
+          <details class="week-block" ${w.week === 1 ? "open" : ""}>
+            <summary>
+              <span>Week ${w.week} — ${E.escHtml(w.theme)}</span>
+              <span class="tag">${w.checklist.length} tasks</span>
+            </summary>
+            <div class="week-body">
+              <p style="margin-top:0;color:var(--ink-secondary);"><strong>Objective:</strong> ${E.escHtml(w.objective)}</p>
+              <div class="grid-3" style="margin-bottom:14px;">
+                <div class="kv-row" style="border:1px solid var(--border);padding:10px 12px;border-radius:6px;">
+                  <div class="kv-key">Signature Promo</div>
+                  <div>${E.escHtml(w.promo)}</div>
+                </div>
+                <div class="kv-row" style="border:1px solid var(--border);padding:10px 12px;border-radius:6px;">
+                  <div class="kv-key">Slow-Day Tactic</div>
+                  <div>${E.escHtml(w.slowTactic)}</div>
+                </div>
+                <div class="kv-row" style="border:1px solid var(--border);padding:10px 12px;border-radius:6px;">
+                  <div class="kv-key">Upsell / Combo</div>
+                  <div>${E.escHtml(w.upsell)}</div>
+                </div>
+              </div>
+              <div class="stat-label" style="margin-bottom:6px;">Owner Checklist (saved locally)</div>
+              ${w.checklist
+                .map((task, idx) => {
+                  const k = `wk_${v.id}_${w.week}_${idx}`;
+                  return `<label class="check-row"><input type="checkbox" class="persist-chk" data-key="${k}" ${state.checks[k] ? "checked" : ""}/><span>${E.escHtml(task)}</span></label>`;
+                })
+                .join("")}
+            </div>
+          </details>`
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function bindStrategyView() {
+    document.getElementById("editProfileShortcut").onclick = () => {
+      state.activeTab = "profile";
+      render();
+    };
+    document.getElementById("goExpensesShortcut").onclick = () => {
+      state.activeTab = "expenses";
+      state.expensesSub = "commission";
+      render();
+    };
+    document.querySelectorAll(".persist-chk").forEach((el) => {
+      el.onchange = () => toggleCheck(el.dataset.key, el.checked);
+    });
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 2. Content Calendar View                                                */
+  /* ----------------------------------------------------------------------- */
+  function renderCalendarView(v, pack) {
+    const platforms = ["all", ...Array.from(new Set(pack.calendar.posts.map((p) => p.platform)))];
+    const filtered = pack.calendar.posts.filter(
+      (p) => state.calendarPlatform === "all" || p.platform === state.calendarPlatform
+    );
+
+    return `
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">Content Schedule · ${E.escHtml(v.copyLanguage)}</div>
+          <h1 class="page-title">Social &amp; Promo Calendar</h1>
+          <p class="page-subtitle">${filtered.length} scheduled posts engineered to take under 90 minutes per week using a smartphone.</p>
+        </div>
+        <div class="page-actions">
+          <select id="calDaysSelect" style="width:auto;height:32px;padding:0 10px;font-size:12.5px;">
+            <option value="7" ${state.calendarDays === 7 ? "selected" : ""}>7-day sprint</option>
+            <option value="14" ${state.calendarDays === 14 ? "selected" : ""}>14-day schedule</option>
+            <option value="30" ${state.calendarDays === 30 ? "selected" : ""}>30-day calendar</option>
+          </select>
+          <button id="exportCsvBtn" class="btn btn-primary btn-sm" type="button">Download CSV</button>
+        </div>
+      </div>
+
+      <div class="subnav">
+        ${platforms
+          .map(
+            (pl) =>
+              `<button class="subnav-btn cal-filter-btn ${state.calendarPlatform === pl ? "active" : ""}" data-platform="${E.escHtml(pl)}" type="button">${pl === "all" ? "All channels" : E.escHtml(pl)}</button>`
+          )
+          .join("")}
+      </div>
+
+      ${filtered
+        .map(
+          (p, idx) => `
+        <article class="copy-card">
+          <div class="copy-card-head">
+            <div>
+              <h3 class="copy-card-title">Day ${p.dayOffset} (${p.dayOfWeek}) · ${E.escHtml(p.pillar)}</h3>
+              <div class="copy-card-meta">${E.escHtml(p.platform)} · ${E.escHtml(p.format)} · Best time ${E.escHtml(p.time)} · ${E.escHtml(p.promo)}</div>
+            </div>
+            <button class="btn btn-sm copy-post-btn" data-idx="${idx}" type="button">Copy caption</button>
+          </div>
+          <div class="copy-card-body">
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="kv-row" style="border:none;padding:0;"><div class="kv-key">Opening Hook</div><div>${E.escHtml(p.hook)}</div></div>
+              <div class="kv-row" style="border:none;padding:0;"><div class="kv-key">Shot Direction</div><div>${E.escHtml(p.visual)}</div></div>
+            </div>
+            <div class="copy-text">${E.escHtml(p.caption)}\n\n${E.escHtml(p.hashtags.join(" "))}</div>
+            <div style="margin-top:8px;font-size:12.5px;color:var(--ink-muted);"><strong>CTA:</strong> ${E.escHtml(p.cta)}</div>
+          </div>
+        </article>`
+        )
+        .join("")}
+    `;
+  }
+
+  function bindCalendarView(v, pack) {
+    const filtered = pack.calendar.posts.filter(
+      (p) => state.calendarPlatform === "all" || p.platform === state.calendarPlatform
+    );
+    document.getElementById("calDaysSelect").onchange = (ev) => {
+      state.calendarDays = Number(ev.target.value);
+      render();
+    };
+    document.querySelectorAll(".cal-filter-btn").forEach((b) => {
+      b.onclick = () => {
+        state.calendarPlatform = b.dataset.platform;
+        render();
+      };
+    });
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const csv = E.renderCalendarCsv(pack.calendar.posts);
+      downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_calendar.csv`, csv, "text/csv;charset=utf-8");
+    };
+    document.querySelectorAll(".copy-post-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const p = filtered[Number(btn.dataset.idx)];
+        copyText(`${p.caption}\n\n${p.hashtags.join(" ")}`, `Day ${p.dayOffset} caption`);
+      };
+    });
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 3. WhatsApp & Guest Retention View                                      */
+  /* ----------------------------------------------------------------------- */
+  function renderRetentionView(v, pack) {
+    const r = pack.retention;
+    return `
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">Direct Guest Retention</div>
+          <h1 class="page-title">WhatsApp &amp; Repeat Campaigns</h1>
+          <p class="page-subtitle">${E.escHtml(r.philosophy)}</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">List-Building Routine (Zero Ad Cost)</h2></div>
+        <ul class="clean-list">${r.listTactics.map((t) => `<li>${E.escHtml(t)}</li>`).join("")}</ul>
+      </div>
+
+      ${r.campaigns
+        .map(
+          (c, idx) => `
+        <article class="copy-card">
+          <div class="copy-card-head">
+            <div>
+              <h3 class="copy-card-title">${E.escHtml(c.name)}</h3>
+              <div class="copy-card-meta">${E.escHtml(c.channel)} · ${E.escHtml(c.trigger)} · ${E.escHtml(c.timing)} · Est. lift ${E.escHtml(c.lift)}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm copy-ret-btn" data-idx="${idx}" type="button">Copy text</button>
+              <a class="btn btn-dark btn-sm" target="_blank" rel="noopener" href="${E.escHtml(E.buildWhatsAppLink("", c.body))}">Open WhatsApp ↗</a>
+            </div>
+          </div>
+          <div class="copy-card-body">
+            <div class="copy-text">${E.escHtml(c.body)}</div>
+          </div>
+        </article>`
+        )
+        .join("")}
+    `;
+  }
+
+  function bindRetentionView(v, pack) {
+    document.querySelectorAll(".copy-ret-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const c = pack.retention.campaigns[Number(btn.dataset.idx)];
+        copyText(c.body, c.name);
+      };
+    });
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 4. Commission & Margin Tools (Segmented Sub-Navigation)                 */
+  /* ----------------------------------------------------------------------- */
+  function getMenuItemsFor(v) {
+    if (!state.menuItemsByVenue[v.id]) {
+      const sig = v.signatureItems || ["Signature Main", "House Drink", "Classic Favourite"];
+      const avg = Number(v.averageCheck) || 650;
+      state.menuItemsByVenue[v.id] = [
+        { name: sig[0], price: avg, cost: Math.round(avg * 0.28), sold: 45 },
+        { name: sig[1] || "High-Margin Signature Pairing", price: Math.round(avg * 0.55), cost: Math.round(avg * 0.12), sold: 16 },
+        { name: sig[2] || "Crowd Classic", price: Math.round(avg * 0.85), cost: Math.round(avg * 0.44), sold: 65 },
+        { name: "Slow Legacy Item", price: Math.round(avg * 0.7), cost: Math.round(avg * 0.38), sold: 9 },
+      ];
+    }
+    return state.menuItemsByVenue[v.id];
+  }
+
+  function renderExpensesView(v) {
+    const subs = [
+      ["commission", "Swiggy / Zomato / OTA Escape"],
+      ["menu", "Menu Profit Matrix"],
+      ["festivals", "Indian Festivals & IPL"],
+      ["reviews", "Review Reply Studio"],
+      ["ads", "Zero-Agency Ads Blueprint"],
+    ];
+
+    let body = "";
+    if (state.expensesSub === "commission") {
+      const isStay = E.venueContext(v).isStay;
+      const defaultRev = Math.round((Number(v.averageCheck) || 650) * 220);
+      body = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Aggregator &amp; OTA Commission Escape Calculator</h2>
+              <p class="panel-desc">Model how much cash stays in your business when repeat Swiggy, Zomato, or MakeMyTrip guests switch to direct WhatsApp + UPI.</p>
+            </div>
+          </div>
+          <div class="grid-4">
+            <div class="field"><label>Monthly App / OTA Sales (${E.escHtml(v.currency)})</label><input type="number" id="ce_rev" value="${defaultRev}" step="5000"/></div>
+            <div class="field"><label>Commission Rate (%)</label><input type="number" id="ce_comm" value="${isStay ? 20 : 28}" min="5" max="45"/></div>
+            <div class="field"><label>Direct Shift Target (%)</label><input type="number" id="ce_conv" value="35" min="5" max="80"/></div>
+            <div class="field"><label>Direct Guest Perk Cost (%)</label><input type="number" id="ce_perk" value="5" min="0" max="20"/></div>
+          </div>
+          <div id="ce_results"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Printable 4-Up Direct Order / Checkout Slips</h2>
+              <p class="panel-desc">Print 4 cards per A4 sheet and staple onto outgoing delivery bags or room checkout folders.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Direct WhatsApp + UPI VIP Perk</label><input type="text" id="ce_perk_txt" value="Free Signature Starter / 0% App Markup on Your Next Direct Order"/></div>
+            <div class="field"><label>Direct WhatsApp (+91) or Phone</label><input type="text" id="ce_contact" value="${E.escHtml(v.whatsappNumber || v.name + " Direct WhatsApp")}"/></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="printSlipsBtn" class="btn btn-primary btn-sm" type="button">Open print sheet (Ctrl+P)</button>
+            <button id="dlSlipsBtn" class="btn btn-sm" type="button">Download HTML file</button>
+          </div>
+        </div>
+      `;
+    } else if (state.expensesSub === "menu") {
+      body = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Menu &amp; Package Profit Matrix</h2>
+              <p class="panel-desc">Classifies items into Stars, Plowhorses, Puzzles, and Dogs using standard hospitality contribution-margin engineering.</p>
+            </div>
+          </div>
+          <div id="menuMatrixBox"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Add Item to Analysis</h2></div>
+          <div class="grid-4">
+            <div class="field"><label>Item Name</label><input type="text" id="m_name" placeholder="e.g. Paneer Tikka"/></div>
+            <div class="field"><label>Selling Price (${E.escHtml(v.currency)})</label><input type="number" id="m_price" value="350"/></div>
+            <div class="field"><label>Direct Cost (${E.escHtml(v.currency)})</label><input type="number" id="m_cost" value="95"/></div>
+            <div class="field"><label>Weekly Units Sold</label><input type="number" id="m_sold" value="25"/></div>
+          </div>
+          <button id="addMenuItemBtn" class="btn btn-primary btn-sm" type="button">Add item</button>
+        </div>
+      `;
+    } else if (state.expensesSub === "festivals") {
+      const festivals = E.getIndianFestivals(v);
+      body = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Indian Festival, IPL &amp; Monsoon Calendar</h2>
+              <p class="panel-desc">Advance pre-order hooks designed for WhatsApp Broadcasts and neighbourhood apartment RWA groups.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Occasion</th><th>Lead Time</th><th>High-Margin Offer</th><th>WhatsApp / RWA Hook</th></tr></thead>
+              <tbody>
+                ${festivals.map((f) => `<tr><td><strong>${E.escHtml(f.occasion)}</strong></td><td style="white-space:nowrap;">${E.escHtml(f.when)}</td><td>${E.escHtml(f.idea)}</td><td>${E.escHtml(f.hook)}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (state.expensesSub === "reviews") {
+      body = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Google Maps &amp; Zomato Review Reply Studio</h2>
+              <p class="panel-desc">Draft calm, locality-keyword-rich owner responses for 1-to-5-star guest reviews.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Guest Name (optional)</label><input type="text" id="rv_name" placeholder="e.g. Rahul or Priya"/></div>
+            <div class="field"><label>Star Rating</label><select id="rv_rating"><option value="5">5 / 5 Stars</option><option value="4">4 / 5 Stars</option><option value="3">3 / 5 Stars</option><option value="2">2 / 5 Stars</option><option value="1">1 / 5 Stars</option></select></div>
+          </div>
+          <div class="field"><label>Guest Review Text</label><textarea id="rv_text" rows="3" placeholder="Paste any praise or critical feedback..."></textarea></div>
+          <button id="genReplyBtn" class="btn btn-primary btn-sm" type="button">Draft owner reply</button>
+          <div id="rv_output" style="margin-top:14px;"></div>
+        </div>
+      `;
+    } else {
+      const adBp = E.getLocalAdBlueprint(v);
+      body = `
+        <div class="note-bar positive">${E.escHtml(adBp.plan)}</div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title">Meta Click-to-WhatsApp Setup</h2></div>
+            ${adBp.meta.map(([k, val]) => `<div class="kv-row"><div class="kv-key">${E.escHtml(k)}</div><div>${E.escHtml(val)}</div></div>`).join("")}
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h2 class="panel-title">Google Maps &amp; Local Search Setup</h2></div>
+            ${adBp.google.map(([k, val]) => `<div class="kv-row"><div class="kv-key">${E.escHtml(k)}</div><div>${E.escHtml(val)}</div></div>`).join("")}
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Stop-Loss Budget Guardrails</h2></div>
+          <ul class="clean-list">${adBp.guardrails.map((g) => `<li>${E.escHtml(g)}</li>`).join("")}</ul>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">Cost Replacement Suite</div>
+          <h1 class="page-title">Commission &amp; Margin Tools</h1>
+          <p class="page-subtitle">Practical calculators and printables built to replace 22–32% aggregator fees, menu consultants, and agency retainers.</p>
+        </div>
+      </div>
+      <div class="subnav">
+        ${subs
+          .map(
+            ([id, label]) =>
+              `<button class="subnav-btn exp-sub-btn ${state.expensesSub === id ? "active" : ""}" data-sub="${id}" type="button">${label}</button>`
+          )
+          .join("")}
+      </div>
+      ${body}
+    `;
+  }
+
+  function bindExpensesView(v) {
+    document.querySelectorAll(".exp-sub-btn").forEach((b) => {
+      b.onclick = () => {
+        state.expensesSub = b.dataset.sub;
+        render();
+      };
+    });
+
+    if (state.expensesSub === "commission") {
+      const updateComm = () => {
+        const rev = Number(document.getElementById("ce_rev").value) || 0;
+        const comm = Number(document.getElementById("ce_comm").value) || 0;
+        const conv = Number(document.getElementById("ce_conv").value) || 0;
+        const perk = Number(document.getElementById("ce_perk").value) || 0;
+        const r = E.calcCommissionSavings(rev, comm, conv, perk, v.currency);
+        document.getElementById("ce_results").innerHTML = `
+          <div class="stat-strip" style="margin-top:8px;">
+            <div class="stat-cell"><div class="stat-label">Annual Fee Bleed</div><div class="stat-value negative">${E.formatMoney(r.annualLost, v.currency)}</div><div class="stat-meta">At ${comm}% commission</div></div>
+            <div class="stat-cell"><div class="stat-label">Net Saved / Month</div><div class="stat-value positive">${E.formatMoney(r.netMonthly, v.currency)}</div><div class="stat-meta">After ${perk}% guest perk</div></div>
+            <div class="stat-cell"><div class="stat-label">Net Saved / Year</div><div class="stat-value positive">${E.formatMoney(r.netAnnual, v.currency)}</div><div class="stat-meta">Shifting ${conv}% to direct</div></div>
+          </div>
+          <div class="note-bar positive" style="margin-bottom:0;">${E.escHtml(r.summary)}</div>
+        `;
+      };
+      ["ce_rev", "ce_comm", "ce_conv", "ce_perk"].forEach((id) => {
+        document.getElementById(id).oninput = updateComm;
+      });
+      updateComm();
+
+      const makeSlips = () =>
+        E.renderPrintableSlipsHtml(v, document.getElementById("ce_perk_txt").value, document.getElementById("ce_contact").value);
+      document.getElementById("printSlipsBtn").onclick = () => openPrintPreview(makeSlips(), "direct_slips.html");
+      document.getElementById("dlSlipsBtn").onclick = () =>
+        downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_direct_slips.html`, makeSlips(), "text/html");
+    } else if (state.expensesSub === "menu") {
+      const renderMatrix = () => {
+        const items = getMenuItemsFor(v);
+        const rep = E.analyzeMenuMatrix(items);
+        document.getElementById("menuMatrixBox").innerHTML = `
+          <div class="stat-strip">
+            <div class="stat-cell"><div class="stat-label">Current Weekly Profit</div><div class="stat-value">${E.formatMoney(rep.totalWeekly, v.currency)}</div></div>
+            <div class="stat-cell"><div class="stat-label">Avg Profit / Unit</div><div class="stat-value">${E.formatMoney(rep.avgCm, v.currency)}</div></div>
+            <div class="stat-cell"><div class="stat-label">Est. Monthly Upside</div><div class="stat-value positive">+${E.formatMoney(rep.monthlyUpside, v.currency)}</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>Class</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Profit / Unit</th><th class="num">Wk Sold</th><th>Recommended Action</th><th></th></tr></thead>
+              <tbody>
+                ${rep.rows
+                  .map(
+                    (r, idx) => `
+                  <tr>
+                    <td><strong>${E.escHtml(r.name)}</strong></td>
+                    <td><span class="tag ${r.category.toLowerCase()}">${r.category}</span></td>
+                    <td class="num">${E.formatMoney(r.price, v.currency)}</td>
+                    <td class="num">${E.formatMoney(r.cost, v.currency)}</td>
+                    <td class="num">${E.formatMoney(r.cm, v.currency)} (${r.pct.toFixed(0)}%)</td>
+                    <td class="num">${r.sold}</td>
+                    <td>${E.escHtml(r.action)}</td>
+                    <td><button class="btn btn-ghost btn-sm rm-menu-btn" data-idx="${idx}" type="button">Remove</button></td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.querySelectorAll(".rm-menu-btn").forEach((b) => {
+          b.onclick = () => {
+            items.splice(Number(b.dataset.idx), 1);
+            renderMatrix();
+          };
+        });
+      };
+      renderMatrix();
+      document.getElementById("addMenuItemBtn").onclick = () => {
+        const name = document.getElementById("m_name").value.trim();
+        const price = Number(document.getElementById("m_price").value);
+        const cost = Number(document.getElementById("m_cost").value) || 0;
+        const sold = Number(document.getElementById("m_sold").value) || 0;
+        if (!name || price <= 0) {
+          showToast("Enter item name and positive price");
+          return;
+        }
+        getMenuItemsFor(v).push({ name, price, cost, sold });
+        document.getElementById("m_name").value = "";
+        renderMatrix();
+        showToast(`Added ${name}`);
+      };
+    } else if (state.expensesSub === "reviews") {
+      document.getElementById("genReplyBtn").onclick = () => {
+        const res = E.draftReviewReply(v, document.getElementById("rv_name").value, Number(document.getElementById("rv_rating").value));
+        document.getElementById("rv_output").innerHTML = `
+          <div class="copy-card">
+            <div class="copy-card-head">
+              <div>
+                <div class="copy-card-title">Drafted Owner Reply</div>
+                <div class="copy-card-meta">${E.escHtml(res.strategy)}</div>
+              </div>
+              <button id="copyReplyBtn" class="btn btn-sm" type="button">Copy reply</button>
+            </div>
+            <div class="copy-card-body">
+              <div class="copy-text">${E.escHtml(res.reply)}</div>
+              <div class="note-bar" style="margin:12px 0 0;"><strong>Team follow-up:</strong> ${E.escHtml(res.teamAction)}</div>
+            </div>
+          </div>
+        `;
+        document.getElementById("copyReplyBtn").onclick = () => copyText(res.reply, "owner reply");
+      };
+    }
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 5. Free Stack, Calculators & Owner Guides (Segmented Sub-Navigation)    */
+  /* ----------------------------------------------------------------------- */
+  function renderToolkitView(v, pack) {
+    const subs = [
+      ["stack", "₹0 Tool Stack"],
+      ["margin", "Offer Margin Calculator"],
+      ["standee", "WhatsApp, UPI & Standee"],
+      ["guides", "Owner Playbook Lessons"],
+    ];
+
+    let body = "";
+    if (state.toolkitSub === "stack") {
+      body = `
+        <div class="note-bar positive"><strong>Estimated Monthly Savings:</strong> ₹55,000 – ₹1,85,000 / month saved vs. agencies, SaaS tools, and recurring aggregator fees.</div>
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Zero-Cost Indian Hospitality Marketing Stack</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Function</th><th>Replaces</th><th>Typical Cost</th><th>Free Alternative</th><th>Execution</th></tr></thead>
+              <tbody>
+                ${pack.diy.zeroCostStack
+                  .map((t) => `<tr><td><strong>${E.escHtml(t.category)}</strong></td><td>${E.escHtml(t.replaces)}</td><td style="white-space:nowrap;">${E.escHtml(t.cost)}</td><td><strong>${E.escHtml(t.free)}</strong></td><td>${E.escHtml(t.how)}</td></tr>`)
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (state.toolkitSub === "margin") {
+      body = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Offer Profit &amp; Margin Calculator</h2>
+              <p class="panel-desc">Compare a flat percentage discount against a low-cost complimentary add-on combo before launching any promotion.</p>
+            </div>
+          </div>
+          <div class="grid-4">
+            <div class="field"><label>Menu / Room Price (${E.escHtml(v.currency)})</label><input type="number" id="mc_base" value="${v.averageCheck || 650}" step="10"/></div>
+            <div class="field"><label>Direct Unit Cost (${E.escHtml(v.currency)})</label><input type="number" id="mc_cost" value="${Math.round((v.averageCheck || 650) * 0.32)}" step="10"/></div>
+            <div class="field"><label>Flat Discount (%)</label><input type="number" id="mc_disc" value="25" min="5" max="60"/></div>
+            <div class="field"><label>Free Add-On Cost (${E.escHtml(v.currency)})</label><input type="number" id="mc_bonus" value="${Math.round((v.averageCheck || 650) * 0.08)}" step="5"/></div>
+          </div>
+          <div class="field" style="max-width:260px;"><label>Target Extra Slow-Day Orders / Week</label><input type="number" id="mc_extra" value="15" min="1"/></div>
+          <div id="mc_results"></div>
+        </div>
+      `;
+    } else if (state.toolkitSub === "standee") {
+      const firstSlow = (v.slowDays && v.slowDays[0]) || "Tuesday";
+      const hero1 = (v.signatureItems && v.signatureItems[0]) || "your order";
+      body = `
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">WhatsApp (+91) &amp; 0%-Fee UPI Link Builder</h2>
+                <p class="panel-desc">Standard NPCI UPI deep link works across GPay, PhonePe, Paytm, and BHIM with zero MDR fees.</p>
+              </div>
+            </div>
+            <div class="field"><label>WhatsApp Business Number (10-digit or +91)</label><input type="text" id="tk_wa" value="${E.escHtml(v.whatsappNumber || "")}" placeholder="e.g. 9848012345"/></div>
+            <div class="field"><label>Pre-filled Guest Message</label><input type="text" id="tk_msg" value="Namaste ${E.escHtml(v.name)}! Please add me to your Locals VIP Club for ${E.escHtml(firstSlow)} perks."/></div>
+            <div class="field"><label>Direct UPI ID (optional)</label><input type="text" id="tk_upi" value="${E.escHtml(v.upiId || "")}" placeholder="e.g. spiceroute@okaxis"/></div>
+            <div id="tk_links"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Printable A5 Counter Standee</h2>
+                <p class="panel-desc">Generate a clean print-ready counter card and save as PDF via Ctrl+P.</p>
+              </div>
+            </div>
+            <div class="field"><label>Headline</label><input type="text" id="tk_hl" value="Join Our Locals VIP Club — Unlock ${E.escHtml(firstSlow)} Perks"/></div>
+            <div class="field"><label>Offer Details</label><textarea id="tk_off" rows="2">Enjoy a complimentary signature upgrade with ${E.escHtml(hero1)} every ${E.escHtml((v.slowDays || []).join(" & "))}.</textarea></div>
+            <div class="field"><label>Promo Code</label><input type="text" id="tk_code" value="LOCALS"/></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="printStandeeBtn" class="btn btn-primary btn-sm" type="button">Open print preview (Ctrl+P)</button>
+              <button id="dlStandeeBtn" class="btn btn-sm" type="button">Download HTML file</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Five-Minute Owner Marketing Lessons</h2>
+              <p class="panel-desc">Plain-English fundamentals so you own your venue's marketing skills permanently.</p>
+            </div>
+          </div>
+          ${pack.diy.microLessons
+            .map((l, idx) => {
+              const k = `les_${v.id}_${l.id}`;
+              return `
+              <details class="week-block" ${idx === 0 ? "open" : ""}>
+                <summary>
+                  <span>${idx + 1}. ${E.escHtml(l.title)}</span>
+                  <span class="tag">${E.escHtml(l.skill)} · ${l.mins} min</span>
+                </summary>
+                <div class="week-body">
+                  <p style="margin-top:0;"><strong>Why it matters:</strong> ${E.escHtml(l.why)}</p>
+                  <ol class="clean-list" style="margin-bottom:12px;">${l.steps.map((st) => `<li>${E.escHtml(st)}</li>`).join("")}</ol>
+                  <div class="note-bar positive"><strong>Today's practice:</strong> ${E.escHtml(l.exercise)}</div>
+                  <label class="check-row"><input type="checkbox" class="lesson-chk" data-key="${k}" ${state.checks[k] ? "checked" : ""}/><span>Mark skill completed</span></label>
+                </div>
+              </details>`;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">Zero-Cost Utilities &amp; Learning</div>
+          <h1 class="page-title">Free Stack &amp; Owner Guides</h1>
+          <p class="page-subtitle">Replace paid subscriptions with free Indian-ready tools, profit calculators, printable standees, and concise lessons.</p>
+        </div>
+      </div>
+      <div class="subnav">
+        ${subs
+          .map(
+            ([id, label]) =>
+              `<button class="subnav-btn tk-sub-btn ${state.toolkitSub === id ? "active" : ""}" data-sub="${id}" type="button">${label}</button>`
+          )
+          .join("")}
+      </div>
+      ${body}
+    `;
+  }
+
+  function bindToolkitView(v) {
+    document.querySelectorAll(".tk-sub-btn").forEach((b) => {
+      b.onclick = () => {
+        state.toolkitSub = b.dataset.sub;
+        render();
+      };
+    });
+
+    if (state.toolkitSub === "margin") {
+      const updateMargin = () => {
+        const r = E.calcPromoMargin(
+          Number(document.getElementById("mc_base").value) || 1,
+          Number(document.getElementById("mc_cost").value) || 0,
+          Number(document.getElementById("mc_disc").value) || 0,
+          Number(document.getElementById("mc_bonus").value) || 0,
+          Number(document.getElementById("mc_extra").value) || 1
+        );
+        document.getElementById("mc_results").innerHTML = `
+          <div class="stat-strip">
+            <div class="stat-cell"><div class="stat-label">Normal Profit</div><div class="stat-value">${E.formatMoney(r.normalProfit, v.currency)}</div><div class="stat-meta">${r.normalPct.toFixed(0)}% margin</div></div>
+            <div class="stat-cell"><div class="stat-label">Discount Profit</div><div class="stat-value ${r.discProfit <= 0 ? "negative" : ""}">${E.formatMoney(r.discProfit, v.currency)}</div><div class="stat-meta">${r.discMarginPct.toFixed(0)}% margin</div></div>
+            <div class="stat-cell"><div class="stat-label">Combo Profit</div><div class="stat-value positive">${E.formatMoney(r.bundleProfit, v.currency)}</div><div class="stat-meta">${r.bundlePct.toFixed(0)}% margin</div></div>
+          </div>
+          <div class="note-bar" style="margin-bottom:0;"><strong>Recommendation:</strong> ${E.escHtml(r.advice)} Estimated monthly combo profit lift: <strong>${E.formatMoney(r.monthlyLift, v.currency)}</strong>.</div>
+        `;
+      };
+      ["mc_base", "mc_cost", "mc_disc", "mc_bonus", "mc_extra"].forEach((id) => {
+        document.getElementById(id).oninput = updateMargin;
+      });
+      updateMargin();
+    } else if (state.toolkitSub === "standee") {
+      const updateLinks = () => {
+        const waUrl = E.buildWhatsAppLink(document.getElementById("tk_wa").value, document.getElementById("tk_msg").value);
+        const upiVal = document.getElementById("tk_upi").value.trim();
+        const upiUrl = upiVal ? E.buildUpiLink(upiVal, v.name, null, `Direct Order - ${v.name}`) : "";
+        document.getElementById("tk_links").innerHTML = `
+          <div class="kv-key" style="margin-top:8px;">WhatsApp Click-to-Chat URL</div>
+          <div class="mono-line">${E.escHtml(waUrl)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+            <button type="button" id="cpWaBtn" class="btn btn-sm">Copy WhatsApp link</button>
+            <a class="btn btn-dark btn-sm" target="_blank" rel="noopener" href="${E.escHtml(waUrl)}">Test in WhatsApp ↗</a>
+          </div>
+          ${upiUrl ? `<div class="kv-key">0%-Fee NPCI UPI Deep Link</div><div class="mono-line">${E.escHtml(upiUrl)}</div><button type="button" id="cpUpiBtn" class="btn btn-sm">Copy UPI link</button>` : ""}
+        `;
+        document.getElementById("cpWaBtn").onclick = () => copyText(waUrl, "WhatsApp link");
+        const cpUpi = document.getElementById("cpUpiBtn");
+        if (cpUpi) cpUpi.onclick = () => copyText(upiUrl, "UPI link");
+      };
+      ["tk_wa", "tk_msg", "tk_upi"].forEach((id) => {
+        document.getElementById(id).oninput = updateLinks;
+      });
+      updateLinks();
+
+      const makeStandee = () =>
+        E.renderPrintableStandeeHtml(
+          v,
+          document.getElementById("tk_hl").value,
+          document.getElementById("tk_off").value,
+          document.getElementById("tk_code").value,
+          E.buildWhatsAppLink(document.getElementById("tk_wa").value, document.getElementById("tk_msg").value),
+          document.getElementById("tk_upi").value.trim()
+        );
+      document.getElementById("printStandeeBtn").onclick = () => openPrintPreview(makeStandee(), "standee.html");
+      document.getElementById("dlStandeeBtn").onclick = () =>
+        downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_standee.html`, makeStandee(), "text/html");
+    } else if (state.toolkitSub === "guides") {
+      document.querySelectorAll(".lesson-chk").forEach((el) => {
+        el.onchange = () => {
+          toggleCheck(el.dataset.key, el.checked);
+          showToast(el.checked ? "Marked skill completed" : "Progress updated");
+        };
+      });
+    }
+  }
+
+  /* ----------------------------------------------------------------------- */
+  /* 6. Venue Profile View                                                   */
+  /* ----------------------------------------------------------------------- */
+  function renderProfileView(existing) {
     const isNew = !existing;
     const v = existing || {
       name: "",
@@ -172,108 +977,66 @@
       ).join("");
 
     return `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-          <div>
-            <h2 style="margin:0;">${isNew ? "➕ Onboard Your Indian Restaurant, Cafe, Bakery or Homestay" : `🏪 Edit Venue Profile — ${E.escHtml(v.name)}`}</h2>
-            <p style="margin:4px 0 0;color:var(--muted);font-size:0.9rem;">All edits update your 30-Day Strategy, Hinglish/English Calendar, WhatsApp Campaigns &amp; Free Printables instantly — saved privately on your device.</p>
-          </div>
-          ${!isNew ? `<button id="goStrategyBtn" class="btn btn-primary">🚀 View Generated Strategy &amp; Playbook →</button>` : `<button id="cancelNewBtn" class="btn">Cancel</button>`}
+      <div class="page-header">
+        <div>
+          <div class="page-kicker">${isNew ? "Onboarding" : "Workspace Settings"}</div>
+          <h1 class="page-title">${isNew ? "Add a New Venue" : E.escHtml(v.name)}</h1>
+          <p class="page-subtitle">Changes recalculate your 30-day roadmap, content calendar, WhatsApp scripts, and printables immediately. Stored only on your device.</p>
         </div>
+        <div class="page-actions">
+          ${isNew ? `<button id="cancelNewBtn" class="btn btn-sm" type="button">Cancel</button>` : ""}
+        </div>
+      </div>
 
+      <div class="panel">
         <form id="venueForm">
           <div class="grid-3">
-            <div class="field">
-              <label>Business Name *</label>
-              <input type="text" id="f_name" required value="${E.escHtml(v.name)}" placeholder="e.g. Chai &amp; Chaat Junction"/>
-            </div>
-            <div class="field">
-              <label>Venue Type</label>
-              <select id="f_type">${E.VENUE_TYPES.map((t) => `<option ${t === v.venueType ? "selected" : ""}>${E.escHtml(t)}</option>`).join("")}</select>
-            </div>
-            <div class="field">
-              <label>Copy Style (Instagram &amp; WhatsApp)</label>
-              <select id="f_lang">${E.COPY_LANGUAGES.map((l) => `<option ${l === v.copyLanguage ? "selected" : ""}>${E.escHtml(l)}</option>`).join("")}</select>
-            </div>
+            <div class="field"><label>Business Name *</label><input type="text" id="f_name" required value="${E.escHtml(v.name)}" placeholder="e.g. Chai &amp; Chaat Junction"/></div>
+            <div class="field"><label>Venue Type</label><select id="f_type">${E.VENUE_TYPES.map((t) => `<option ${t === v.venueType ? "selected" : ""}>${E.escHtml(t)}</option>`).join("")}</select></div>
+            <div class="field"><label>Copy Style</label><select id="f_lang">${E.COPY_LANGUAGES.map((l) => `<option ${l === v.copyLanguage ? "selected" : ""}>${E.escHtml(l)}</option>`).join("")}</select></div>
           </div>
 
           <div class="grid-2">
-            <div class="field">
-              <label>Indian City &amp; Locality *</label>
-              <input type="text" id="f_loc" required value="${E.escHtml(v.location)}" placeholder="e.g. Pune - Koregaon Park / Hyderabad - Jubilee Hills"/>
-            </div>
-            <div class="field">
-              <label>Target Guests *</label>
-              <input type="text" id="f_aud" required value="${E.escHtml(v.targetAudience)}" placeholder="e.g. Local families, IT professionals, college crowd"/>
-            </div>
+            <div class="field"><label>City &amp; Locality *</label><input type="text" id="f_loc" required value="${E.escHtml(v.location)}" placeholder="e.g. Pune - Koregaon Park"/></div>
+            <div class="field"><label>Primary Guests *</label><input type="text" id="f_aud" required value="${E.escHtml(v.targetAudience)}" placeholder="e.g. Local families, IT professionals, students"/></div>
           </div>
 
           <div class="field">
-            <label>High-Margin Signature Items / Thalis / Room Packages (one per line)</label>
-            <textarea id="f_items" rows="3" placeholder="Hyderabadi Dum Biryani\nFilter Kaapi Cold Brew\nHeritage Suite Package">${E.escHtml((v.signatureItems || []).join("\n"))}</textarea>
+            <label>High-Margin Signature Items / Packages (one per line)</label>
+            <textarea id="f_items" rows="3" placeholder="Hyderabadi Dum Biryani\nFilter Kaapi Cold Brew\nHeritage Courtyard Suite">${E.escHtml((v.signatureItems || []).join("\n"))}</textarea>
           </div>
 
           <div class="grid-2">
-            <div class="field">
-              <label>Slowest Days to Fill</label>
-              <div class="day-picker">${dayChips("slowDays", v.slowDays || [])}</div>
-            </div>
-            <div class="field">
-              <label>Peak Days</label>
-              <div class="day-picker">${dayChips("peakDays", v.peakDays || [])}</div>
-            </div>
+            <div class="field"><label>Slowest Days</label><div class="day-picker">${dayChips("slowDays", v.slowDays || [])}</div></div>
+            <div class="field"><label>Peak Days</label><div class="day-picker">${dayChips("peakDays", v.peakDays || [])}</div></div>
           </div>
 
           <div class="grid-3">
-            <div class="field">
-              <label>Currency</label>
-              <input type="text" id="f_cur" value="${E.escHtml(v.currency || "₹")}"/>
-            </div>
-            <div class="field">
-              <label>Average Bill / Room ADR</label>
-              <input type="number" id="f_avg" min="1" step="10" value="${v.averageCheck || 650}"/>
-            </div>
-            <div class="field">
-              <label>Monthly Marketing Budget (₹0 is totally fine!)</label>
-              <input type="number" id="f_budget" min="0" step="500" value="${v.monthlyBudget || 0}"/>
-            </div>
+            <div class="field"><label>Currency</label><input type="text" id="f_cur" value="${E.escHtml(v.currency || "₹")}"/></div>
+            <div class="field"><label>Average Bill / Room ADR</label><input type="number" id="f_avg" min="1" step="10" value="${v.averageCheck || 650}"/></div>
+            <div class="field"><label>Monthly Marketing Budget</label><input type="number" id="f_budget" min="0" step="500" value="${v.monthlyBudget || 0}"/></div>
           </div>
 
           <div class="grid-2">
-            <div class="field">
-              <label>WhatsApp Business Number (+91, optional)</label>
-              <input type="text" id="f_wa" value="${E.escHtml(v.whatsappNumber || "")}" placeholder="e.g. +919848012345"/>
-            </div>
-            <div class="field">
-              <label>Direct UPI ID (0% MDR Fee, optional)</label>
-              <input type="text" id="f_upi" value="${E.escHtml(v.upiId || "")}" placeholder="e.g. yourcafe@okaxis"/>
-            </div>
+            <div class="field"><label>WhatsApp Business Number (+91, optional)</label><input type="text" id="f_wa" value="${E.escHtml(v.whatsappNumber || "")}" placeholder="e.g. +919848012345"/></div>
+            <div class="field"><label>Direct UPI ID (0% Fee, optional)</label><input type="text" id="f_upi" value="${E.escHtml(v.upiId || "")}" placeholder="e.g. yourcafe@okaxis"/></div>
           </div>
 
           <div class="grid-2">
-            <div class="field">
-              <label>Unique Vibe / Selling Point (USP)</label>
-              <input type="text" id="f_usp" value="${E.escHtml(v.usp || "")}" placeholder="Fresh ingredients, courtyard seating, zero artificial colours..."/>
-            </div>
-            <div class="field">
-              <label>Upcoming Indian Festivals / IPL / Menu Launches</label>
-              <input type="text" id="f_events" value="${E.escHtml(v.upcomingEvents || "")}" placeholder="IPL Match Nights, Monsoon Combos, Diwali Gift Hampers"/>
-            </div>
+            <div class="field"><label>Unique Selling Point (USP)</label><input type="text" id="f_usp" value="${E.escHtml(v.usp || "")}" placeholder="Fresh ingredients, courtyard seating..."/></div>
+            <div class="field"><label>Upcoming Indian Festivals / Events</label><input type="text" id="f_events" value="${E.escHtml(v.upcomingEvents || "")}" placeholder="IPL Match Nights, Monsoon Combos, Diwali Hampers"/></div>
           </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-            <button type="submit" class="btn btn-primary">${isNew ? "✅ Create Venue &amp; Generate Strategy" : "💾 Save Changes &amp; Refresh Strategy"}</button>
-            ${!isNew && state.venues.length > 1 ? `<button type="button" id="deleteVenueBtn" class="btn" style="color:var(--danger);">🗑️ Remove This Venue</button>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="submit" class="btn btn-primary">${isNew ? "Create venue &amp; build plan" : "Save changes"}</button>
+            ${!isNew && state.venues.length > 1 ? `<button type="button" id="deleteVenueBtn" class="btn btn-danger">Delete venue</button>` : ""}
           </div>
         </form>
       </div>
     `;
   }
 
-  function bindProfileTab() {
-    const goBtn = document.getElementById("goStrategyBtn");
-    if (goBtn) goBtn.onclick = () => { state.activeTab = "strategy"; render(); };
-
+  function bindProfileView() {
     const cancelBtn = document.getElementById("cancelNewBtn");
     if (cancelBtn) cancelBtn.onclick = () => { state.isAddingNew = false; render(); };
 
@@ -283,7 +1046,8 @@
         state.venues = state.venues.filter((x) => x.id !== state.activeId);
         state.activeId = state.venues[0].id;
         saveVenues();
-        showToast("Venue removed.");
+        state.activeTab = "strategy";
+        showToast("Venue removed");
         render();
       };
     }
@@ -322,534 +1086,12 @@
       }
       saveVenues();
       state.activeTab = "strategy";
-      showToast(`Strategy generated for ${payload.name}!`);
+      showToast(`Saved ${payload.name}`);
       render();
     };
   }
 
-  function renderStrategyTab(v, pack) {
-    const d = pack.diagnostic;
-    const s = pack.strategy;
-    return `
-      <div class="card">
-        <h2>📈 Executive Diagnostic — ${E.escHtml(v.name)}</h2>
-        <div class="callout info"><strong>Positioning Statement:</strong> ${E.escHtml(d.positioning)}</div>
-        <p>${E.escHtml(d.executiveSummary)}</p>
-
-        <div class="grid-3">
-          <div class="metric-box">
-            <h4 style="margin:0 0 8px;">✅ Core Strengths</h4>
-            <ul style="margin:0;padding-left:18px;font-size:0.88rem;">${d.strengths.map((x) => `<li>${E.escHtml(x)}</li>`).join("")}</ul>
-          </div>
-          <div class="metric-box">
-            <h4 style="margin:0 0 8px;">⚠️ Growth Leaks</h4>
-            <ul style="margin:0;padding-left:18px;font-size:0.88rem;">${d.growthLeaks.map((x) => `<li>${E.escHtml(x)}</li>`).join("")}</ul>
-          </div>
-          <div class="metric-box">
-            <h4 style="margin:0 0 8px;">⚡ 48-Hour Quick Wins</h4>
-            <ul style="margin:0;padding-left:18px;font-size:0.88rem;">${d.quickWins48h.map((x) => `<li>${E.escHtml(x)}</li>`).join("")}</ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>🎯 30-Day KPI Targets</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Metric</th><th>30-Day Target</th><th>How to Track</th></tr></thead>
-              <tbody>
-                ${d.kpis.map((k) => `<tr><td><strong>${E.escHtml(k.metric)}</strong></td><td>${E.escHtml(k.target)}</td><td>${E.escHtml(k.track)}</td></tr>`).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card">
-          <h3>💰 Suggested Channel Focus (%)</h3>
-          ${d.budgetAllocation
-            .map(
-              (b) => `
-            <div class="bar-row">
-              <div class="bar-label"><span>${E.escHtml(b.label)}</span><span>${b.pct}%</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width:${b.pct}%;"></div></div>
-            </div>`
-            )
-            .join("")}
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>🗺️ 30-Day Growth Roadmap</h2>
-        <div class="callout success"><strong>North Star Goal:</strong> ${E.escHtml(s.northStar)}</div>
-        <p><strong>Estimated Monthly Impact:</strong> ${E.escHtml(s.estimatedImpact)}</p>
-
-        <details open>
-          <summary>🛟 Slow-Day Recovery Playbook</summary>
-          <ul style="margin:0;padding-left:20px;">${s.slowDayPlaybook.map((t) => `<li>${E.escHtml(t)}</li>`).join("")}</ul>
-        </details>
-
-        ${s.weeks
-          .map(
-            (w) => `
-          <details ${w.week === 1 ? "open" : ""}>
-            <summary>Week ${w.week}: ${E.escHtml(w.theme)}</summary>
-            <p><strong>Objective:</strong> ${E.escHtml(w.objective)}</p>
-            <div class="grid-3" style="margin-bottom:10px;">
-              <div class="metric-box"><div class="metric-label">🎁 Signature Promo</div><div style="font-size:0.88rem;margin-top:4px;">${E.escHtml(w.promo)}</div></div>
-              <div class="metric-box"><div class="metric-label">📉 Slow-Day Tactic</div><div style="font-size:0.88rem;margin-top:4px;">${E.escHtml(w.slowTactic)}</div></div>
-              <div class="metric-box"><div class="metric-label">⬆️ Upsell / Combo</div><div style="font-size:0.88rem;margin-top:4px;">${E.escHtml(w.upsell)}</div></div>
-            </div>
-            <strong>Owner Action Checklist (saved on your device):</strong>
-            ${w.checklist
-              .map((task, idx) => {
-                const k = `wk_${v.id}_${w.week}_${idx}`;
-                return `<label class="check-item"><input type="checkbox" class="persist-chk" data-key="${k}" ${state.checks[k] ? "checked" : ""}/> <span>${E.escHtml(task)}</span></label>`;
-              })
-              .join("")}
-          </details>`
-          )
-          .join("")}
-      </div>
-    `;
-  }
-
-  function bindStrategyTab() {
-    document.querySelectorAll(".persist-chk").forEach((el) => {
-      el.onchange = () => toggleCheck(el.dataset.key, el.checked);
-    });
-  }
-
-  function renderCalendarTab(v, pack) {
-    return `
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <div>
-            <h2 style="margin:0;">📅 Social Media &amp; Promo Calendar (${E.escHtml(v.copyLanguage)})</h2>
-            <p style="margin:4px 0 0;color:var(--muted);font-size:0.9rem;">${pack.calendar.posts.length} ready-to-post Reels, Carousels &amp; WhatsApp Status ideas — engineered to take under 90 minutes/week on a phone.</p>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="calDaysSelect" style="width:auto;">
-              <option value="7" ${state.calendarDays === 7 ? "selected" : ""}>7-Day Sprint</option>
-              <option value="14" ${state.calendarDays === 14 ? "selected" : ""}>14-Day Plan</option>
-              <option value="30" ${state.calendarDays === 30 ? "selected" : ""}>30-Day Full Month</option>
-            </select>
-            <button id="exportCsvBtn" class="btn btn-primary btn-sm">⬇️ Export CSV (Excel / Sheets)</button>
-          </div>
-        </div>
-      </div>
-
-      ${pack.calendar.posts
-        .map(
-          (p, idx) => `
-        <details ${idx < 3 ? "open" : ""}>
-          <summary>Day ${p.dayOffset} (${p.dayOfWeek}) • ${E.escHtml(p.platform)} • ${E.escHtml(p.format)} — ${E.escHtml(p.pillar)}</summary>
-          <div style="margin-bottom:8px;">
-            <span class="pill">⏰ ${E.escHtml(p.time)}</span>
-            <span class="pill">🏷️ ${E.escHtml(p.promo)}</span>
-            <span class="pill">Week ${p.weekNumber}</span>
-          </div>
-          <p><strong>🎣 Hook:</strong> ${E.escHtml(p.hook)}</p>
-          <p><strong>🎬 Smartphone Shot Direction:</strong> ${E.escHtml(p.visual)}</p>
-          <div class="copy-box">${E.escHtml(p.caption)}\n\n${E.escHtml(p.hashtags.join(" "))}</div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <span style="font-size:0.86rem;color:var(--muted);"><strong>👉 CTA:</strong> ${E.escHtml(p.cta)}</span>
-            <button class="btn btn-sm copy-post-btn" data-idx="${idx}">📋 Copy Caption &amp; Hashtags</button>
-          </div>
-        </details>`
-        )
-        .join("")}
-    `;
-  }
-
-  function bindCalendarTab(v, pack) {
-    document.getElementById("calDaysSelect").onchange = (ev) => {
-      state.calendarDays = Number(ev.target.value);
-      render();
-    };
-    document.getElementById("exportCsvBtn").onclick = () => {
-      const csv = E.renderCalendarCsv(pack.calendar.posts);
-      downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_calendar.csv`, csv, "text/csv;charset=utf-8");
-    };
-    document.querySelectorAll(".copy-post-btn").forEach((btn) => {
-      btn.onclick = () => {
-        const p = pack.calendar.posts[Number(btn.dataset.idx)];
-        copyText(`${p.caption}\n\n${p.hashtags.join(" ")}`, `Day ${p.dayOffset} caption`);
-      };
-    });
-  }
-
-  function renderRetentionTab(v, pack) {
-    const r = pack.retention;
-    return `
-      <div class="card">
-        <h2>💬 WhatsApp (+91) &amp; Guest Retention Suite</h2>
-        <p>${E.escHtml(r.philosophy)}</p>
-        <details open>
-          <summary>📋 How to Grow Your Free WhatsApp VIP List Every Shift</summary>
-          <ul style="margin:0;padding-left:20px;">${r.listTactics.map((t) => `<li>${E.escHtml(t)}</li>`).join("")}</ul>
-        </details>
-      </div>
-
-      ${r.campaigns
-        .map(
-          (c, idx) => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
-            <div>
-              <span class="pill">${E.escHtml(c.channel)}</span>
-              <span class="pill">${E.escHtml(c.trigger)}</span>
-              <h3 style="margin:6px 0 4px;">${E.escHtml(c.name)}</h3>
-              <div style="font-size:0.84rem;color:var(--muted);">⏰ ${E.escHtml(c.timing)} • 💰 Est. Lift: <strong>${E.escHtml(c.lift)}</strong></div>
-            </div>
-          </div>
-          <div class="copy-box">${E.escHtml(c.body)}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-sm copy-ret-btn" data-idx="${idx}">📋 Copy Message</button>
-            <a class="btn btn-success btn-sm" target="_blank" rel="noopener" href="${E.escHtml(E.buildWhatsAppLink("", c.body))}">📲 Open Ready-to-Send in WhatsApp</a>
-          </div>
-        </div>`
-        )
-        .join("")}
-    `;
-  }
-
-  function bindRetentionTab(v, pack) {
-    document.querySelectorAll(".copy-ret-btn").forEach((btn) => {
-      btn.onclick = () => {
-        const c = pack.retention.campaigns[Number(btn.dataset.idx)];
-        copyText(c.body, c.name);
-      };
-    });
-  }
-
-  function getMenuItemsFor(v) {
-    if (!state.menuItemsByVenue[v.id]) {
-      const sig = v.signatureItems || ["Signature Main", "House Drink", "Classic Favourite"];
-      const avg = Number(v.averageCheck) || 650;
-      state.menuItemsByVenue[v.id] = [
-        { name: sig[0], price: avg, cost: Math.round(avg * 0.28), sold: 45 },
-        { name: sig[1] || "High-Margin Signature Pairing", price: Math.round(avg * 0.55), cost: Math.round(avg * 0.12), sold: 16 },
-        { name: sig[2] || "Crowd Classic", price: Math.round(avg * 0.85), cost: Math.round(avg * 0.44), sold: 65 },
-        { name: "Slow Legacy Item", price: Math.round(avg * 0.7), cost: Math.round(avg * 0.38), sold: 9 },
-      ];
-    }
-    return state.menuItemsByVenue[v.id];
-  }
-
-  function renderExpensesTab(v) {
-    const isStay = E.venueContext(v).isStay;
-    const defaultRev = Math.round((Number(v.averageCheck) || 650) * 220);
-    const festivals = E.getIndianFestivals(v);
-    const adBp = E.getLocalAdBlueprint(v);
-
-    return `
-      <div class="card">
-        <h2>💰 Beat Swiggy / Zomato / MakeMyTrip Commissions &amp; High-Cost Agencies</h2>
-        <p style="margin-bottom:0;color:var(--muted);">Everything below replaces expensive middlemen, ₹50k consultants, ₹20k/mo agencies, and paid SaaS — completely free inside your browser.</p>
-      </div>
-
-      <details open>
-        <summary>1. 💸 Beat 22%–32% Swiggy / Zomato / MakeMyTrip Commissions (Save Lakhs/Year)</summary>
-        <div class="grid-4">
-          <div class="field"><label>Monthly App / OTA Sales (${E.escHtml(v.currency)})</label><input type="number" id="ce_rev" value="${defaultRev}" step="5000"/></div>
-          <div class="field"><label>Commission (%)</label><input type="number" id="ce_comm" value="${isStay ? 20 : 28}" min="5" max="45"/></div>
-          <div class="field"><label>Shift to Direct (%)</label><input type="number" id="ce_conv" value="35" min="5" max="80"/></div>
-          <div class="field"><label>Direct Guest Perk Cost (%)</label><input type="number" id="ce_perk" value="5" min="0" max="20"/></div>
-        </div>
-        <div id="ce_results"></div>
-        <div class="grid-2" style="margin-top:10px;">
-          <div class="field"><label>Direct WhatsApp + UPI VIP Perk</label><input type="text" id="ce_perk_txt" value="Free Signature Starter / 0% App Markup on Your Next Direct Order!"/></div>
-          <div class="field"><label>Your Direct WhatsApp (+91) or Phone</label><input type="text" id="ce_contact" value="${E.escHtml(v.whatsappNumber || v.name + " Direct WhatsApp")}"/></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="printSlipsBtn" class="btn btn-primary">🖨️ Open Printable 4-Up Swiggy/Zomato/OTA Escape Slips (Ctrl+P)</button>
-          <button id="dlSlipsBtn" class="btn">⬇️ Download Slips (.html)</button>
-        </div>
-      </details>
-
-      <details>
-        <summary>2. 🇮🇳 Indian Festival, IPL Cricket &amp; Monsoon Promo Playbook</summary>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Occasion</th><th>When to Launch</th><th>High-Margin Promo Idea</th><th>WhatsApp / RWA Hook</th></tr></thead>
-            <tbody>
-              ${festivals.map((f) => `<tr><td><strong>${E.escHtml(f.occasion)}</strong></td><td>${E.escHtml(f.when)}</td><td>${E.escHtml(f.idea)}</td><td>${E.escHtml(f.hook)}</td></tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      </details>
-
-      <details>
-        <summary>3. 📊 Free Menu / Room Package Profit Engineer (Star / Plowhorse / Puzzle / Dog Matrix)</summary>
-        <div id="menuMatrixBox"></div>
-        <div class="grid-4" style="margin-top:10px;">
-          <div class="field"><label>Add Item Name</label><input type="text" id="m_name" placeholder="e.g. Paneer Tikka"/></div>
-          <div class="field"><label>Price (${E.escHtml(v.currency)})</label><input type="number" id="m_price" value="350"/></div>
-          <div class="field"><label>Direct Cost (${E.escHtml(v.currency)})</label><input type="number" id="m_cost" value="95"/></div>
-          <div class="field"><label>Weekly Sold</label><input type="number" id="m_sold" value="25"/></div>
-        </div>
-        <button id="addMenuItemBtn" class="btn btn-sm btn-primary">➕ Add Item to Matrix</button>
-      </details>
-
-      <details>
-        <summary>4. ⭐ Free Google Maps / Zomato Review Reply Studio</summary>
-        <div class="grid-2">
-          <div class="field"><label>Guest Name (optional)</label><input type="text" id="rv_name" placeholder="e.g. Rahul or Priya"/></div>
-          <div class="field"><label>Star Rating (1–5)</label><select id="rv_rating"><option value="5">5 Stars ⭐⭐⭐⭐⭐</option><option value="4">4 Stars ⭐⭐⭐⭐</option><option value="3">3 Stars ⭐⭐⭐</option><option value="2">2 Stars ⭐⭐</option><option value="1">1 Star ⭐</option></select></div>
-        </div>
-        <div class="field"><label>Paste Guest Review</label><textarea id="rv_text" rows="2" placeholder="Paste any 5-star praise or tough 1-star complaint..."></textarea></div>
-        <button id="genReplyBtn" class="btn btn-primary btn-sm">✍️ Draft Warm Owner Reply (Free)</button>
-        <div id="rv_output" style="margin-top:10px;"></div>
-      </details>
-
-      <details>
-        <summary>5. 🎯 Zero-Agency India Meta &amp; Google Local Ads Blueprint (₹0 Retainer)</summary>
-        <div class="callout success">${E.escHtml(adBp.plan)}</div>
-        <div class="grid-2">
-          <div class="metric-box">
-            <h4 style="margin:0 0 8px;">📱 Meta (Instagram / Click-to-WhatsApp)</h4>
-            ${adBp.meta.map(([k, val]) => `<p style="margin:4px 0;font-size:0.86rem;"><strong>${E.escHtml(k)}:</strong> ${E.escHtml(val)}</p>`).join("")}
-          </div>
-          <div class="metric-box">
-            <h4 style="margin:0 0 8px;">🔍 Google Maps / Local Search</h4>
-            ${adBp.google.map(([k, val]) => `<p style="margin:4px 0;font-size:0.86rem;"><strong>${E.escHtml(k)}:</strong> ${E.escHtml(val)}</p>`).join("")}
-          </div>
-        </div>
-        <h4 style="margin:12px 0 6px;">🛡️ Stop-Loss Budget Guardrails (Never Waste Rupees)</h4>
-        <ul style="margin:0;padding-left:20px;font-size:0.88rem;">${adBp.guardrails.map((g) => `<li>${E.escHtml(g)}</li>`).join("")}</ul>
-      </details>
-    `;
-  }
-
-  function bindExpensesTab(v) {
-    const updateComm = () => {
-      const rev = Number(document.getElementById("ce_rev").value) || 0;
-      const comm = Number(document.getElementById("ce_comm").value) || 0;
-      const conv = Number(document.getElementById("ce_conv").value) || 0;
-      const perk = Number(document.getElementById("ce_perk").value) || 0;
-      const r = E.calcCommissionSavings(rev, comm, conv, perk, v.currency);
-      document.getElementById("ce_results").innerHTML = `
-        <div class="grid-3" style="margin:10px 0;">
-          <div class="metric-box"><div class="metric-label">Lost to Apps/OTAs Yearly</div><div class="metric-val bad">${E.formatMoney(r.annualLost, v.currency)}</div></div>
-          <div class="metric-box"><div class="metric-label">Net Cash Saved / Month</div><div class="metric-val good">${E.formatMoney(r.netMonthly, v.currency)}</div></div>
-          <div class="metric-box"><div class="metric-label">Net Cash Saved / Year</div><div class="metric-val good">${E.formatMoney(r.netAnnual, v.currency)}</div></div>
-        </div>
-        <div class="callout success">${E.escHtml(r.summary)}</div>
-      `;
-    };
-    ["ce_rev", "ce_comm", "ce_conv", "ce_perk"].forEach((id) => {
-      document.getElementById(id).oninput = updateComm;
-    });
-    updateComm();
-
-    const makeSlips = () =>
-      E.renderPrintableSlipsHtml(v, document.getElementById("ce_perk_txt").value, document.getElementById("ce_contact").value);
-    document.getElementById("printSlipsBtn").onclick = () => openPrintPreview(makeSlips(), "direct_slips.html");
-    document.getElementById("dlSlipsBtn").onclick = () => downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_direct_slips.html`, makeSlips(), "text/html");
-
-    const renderMatrix = () => {
-      const items = getMenuItemsFor(v);
-      const rep = E.analyzeMenuMatrix(items);
-      document.getElementById("menuMatrixBox").innerHTML = `
-        <div class="grid-3" style="margin-bottom:10px;">
-          <div class="metric-box"><div class="metric-label">Current Weekly Profit</div><div class="metric-val">${E.formatMoney(rep.totalWeekly, v.currency)}</div></div>
-          <div class="metric-box"><div class="metric-label">Avg Profit / Unit</div><div class="metric-val">${E.formatMoney(rep.avgCm, v.currency)}</div></div>
-          <div class="metric-box"><div class="metric-label">Est. Monthly Profit Upside</div><div class="metric-val good">+${E.formatMoney(rep.monthlyUpside, v.currency)}</div></div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Item</th><th>Matrix</th><th>Price</th><th>Cost</th><th>Profit/Unit</th><th>Wk Sold</th><th>Action</th><th></th></tr></thead>
-            <tbody>
-              ${rep.rows
-                .map(
-                  (r, idx) => `
-                <tr>
-                  <td><strong>${E.escHtml(r.name)}</strong></td>
-                  <td><span class="pill ${r.category.toLowerCase()}">${r.category}</span></td>
-                  <td>${E.formatMoney(r.price, v.currency)}</td>
-                  <td>${E.formatMoney(r.cost, v.currency)}</td>
-                  <td>${E.formatMoney(r.cm, v.currency)} (${r.pct.toFixed(0)}%)</td>
-                  <td>${r.sold}</td>
-                  <td>${E.escHtml(r.action)}</td>
-                  <td><button class="btn btn-sm rm-menu-btn" data-idx="${idx}">✕</button></td>
-                </tr>`
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
-      document.querySelectorAll(".rm-menu-btn").forEach((b) => {
-        b.onclick = () => {
-          items.splice(Number(b.dataset.idx), 1);
-          renderMatrix();
-        };
-      });
-    };
-    renderMatrix();
-
-    document.getElementById("addMenuItemBtn").onclick = () => {
-      const name = document.getElementById("m_name").value.trim();
-      const price = Number(document.getElementById("m_price").value);
-      const cost = Number(document.getElementById("m_cost").value) || 0;
-      const sold = Number(document.getElementById("m_sold").value) || 0;
-      if (!name || price <= 0) {
-        showToast("Enter item name and positive price.");
-        return;
-      }
-      getMenuItemsFor(v).push({ name, price, cost, sold });
-      document.getElementById("m_name").value = "";
-      renderMatrix();
-      showToast(`Added ${name} to profit matrix!`);
-    };
-
-    document.getElementById("genReplyBtn").onclick = () => {
-      const res = E.draftReviewReply(v, document.getElementById("rv_name").value, Number(document.getElementById("rv_rating").value));
-      document.getElementById("rv_output").innerHTML = `
-        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:4px;"><strong>Tone Strategy:</strong> ${E.escHtml(res.strategy)}</div>
-        <div class="copy-box" id="rv_reply_box">${E.escHtml(res.reply)}</div>
-        <button id="copyReplyBtn" class="btn btn-sm">📋 Copy Owner Reply</button>
-        <div class="callout info" style="margin-top:10px;"><strong>Internal Team Action:</strong> ${E.escHtml(res.teamAction)}</div>
-      `;
-      document.getElementById("copyReplyBtn").onclick = () => copyText(res.reply, "review reply");
-    };
-  }
-
-  function renderToolkitTab(v, pack) {
-    const firstSlow = (v.slowDays && v.slowDays[0]) || "Tuesday";
-    const hero1 = (v.signatureItems && v.signatureItems[0]) || "your order";
-    return `
-      <div class="card">
-        <h2>🌱 ₹0 India Marketing Stack &amp; Owner Academy — ${E.escHtml(v.name)}</h2>
-        <div class="callout success"><strong>Estimated Savings:</strong> ₹55,000 – ₹1,85,000 / month saved vs. agencies, SaaS &amp; app commissions</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Category</th><th>Replaces Paid Tool</th><th>Typical Cost</th><th>100% Free Alternative</th><th>How to Use</th></tr></thead>
-            <tbody>
-              ${pack.diy.zeroCostStack
-                .map((t) => `<tr><td><strong>${E.escHtml(t.category)}</strong></td><td>${E.escHtml(t.replaces)}</td><td>${E.escHtml(t.cost)}</td><td><strong>${E.escHtml(t.free)}</strong></td><td>${E.escHtml(t.how)}</td></tr>`)
-                .join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>🧮 1. Free Offer Profit &amp; Margin Calculator</h3>
-          <p style="font-size:0.86rem;color:var(--muted);">Test any discount vs. value combo before launching so you never lose cash.</p>
-          <div class="grid-2">
-            <div class="field"><label>Menu / Room Price (${E.escHtml(v.currency)})</label><input type="number" id="mc_base" value="${v.averageCheck || 650}" step="10"/></div>
-            <div class="field"><label>Direct Cost (${E.escHtml(v.currency)})</label><input type="number" id="mc_cost" value="${Math.round((v.averageCheck || 650) * 0.32)}" step="10"/></div>
-            <div class="field"><label>Flat Discount (%)</label><input type="number" id="mc_disc" value="25" min="5" max="60"/></div>
-            <div class="field"><label>Free Bonus Cost (${E.escHtml(v.currency)})</label><input type="number" id="mc_bonus" value="${Math.round((v.averageCheck || 650) * 0.08)}" step="5"/></div>
-          </div>
-          <div class="field"><label>Extra Slow-Day Orders / Week</label><input type="number" id="mc_extra" value="15" min="1"/></div>
-          <div id="mc_results"></div>
-        </div>
-
-        <div class="card">
-          <h3>📲 2. Free WhatsApp (+91) + 0% UPI Link &amp; Standee Builder</h3>
-          <div class="field"><label>WhatsApp Business Number (10-digit or +91)</label><input type="text" id="tk_wa" value="${E.escHtml(v.whatsappNumber || "")}" placeholder="e.g. 9848012345"/></div>
-          <div class="field"><label>Pre-filled VIP Message</label><input type="text" id="tk_msg" value="Namaste ${E.escHtml(v.name)}! Please add me to your Locals VIP Club for ${E.escHtml(firstSlow)} perks."/></div>
-          <div class="field"><label>UPI ID (0% MDR Fee — GPay/PhonePe/Paytm)</label><input type="text" id="tk_upi" value="${E.escHtml(v.upiId || "")}" placeholder="e.g. spiceroute@okaxis"/></div>
-          <div id="tk_links"></div>
-          <div class="grid-2" style="margin-top:8px;">
-            <div class="field"><label>Standee Headline</label><input type="text" id="tk_hl" value="Join Our Locals VIP Club — Unlock ${E.escHtml(firstSlow)} Perks!"/></div>
-            <div class="field"><label>Promo Code</label><input type="text" id="tk_code" value="LOCALS"/></div>
-          </div>
-          <div class="field"><label>Offer Details</label><input type="text" id="tk_off" value="Enjoy a complimentary signature upgrade with ${E.escHtml(hero1)} every ${E.escHtml((v.slowDays || []).join(" & "))}."/></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="printStandeeBtn" class="btn btn-primary btn-sm">🖨️ Print A5 Counter Standee (Ctrl+P)</button>
-            <button id="dlStandeeBtn" class="btn btn-sm">⬇️ Download Standee (.html)</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>🎓 Owner Growth Academy (5-Minute Skills — Learn &amp; Own Your Marketing Forever)</h3>
-        ${pack.diy.microLessons
-          .map((l, idx) => {
-            const k = `les_${v.id}_${l.id}`;
-            return `
-            <details ${idx === 0 ? "open" : ""}>
-              <summary>Lesson ${idx + 1}: ${E.escHtml(l.title)} • ${E.escHtml(l.skill)} (${l.mins} min)</summary>
-              <p><strong>Why It Matters:</strong> ${E.escHtml(l.why)}</p>
-              <ol style="padding-left:20px;">${l.steps.map((st) => `<li>${E.escHtml(st)}</li>`).join("")}</ol>
-              <div class="callout success"><strong>Today's 5-Minute Practice:</strong> ${E.escHtml(l.exercise)}</div>
-              <label class="check-item"><input type="checkbox" class="lesson-chk" data-key="${k}" ${state.checks[k] ? "checked" : ""}/> <strong>I mastered &amp; applied this skill!</strong></label>
-            </details>`;
-          })
-          .join("")}
-      </div>
-    `;
-  }
-
-  function bindToolkitTab(v) {
-    const updateMargin = () => {
-      const r = E.calcPromoMargin(
-        Number(document.getElementById("mc_base").value) || 1,
-        Number(document.getElementById("mc_cost").value) || 0,
-        Number(document.getElementById("mc_disc").value) || 0,
-        Number(document.getElementById("mc_bonus").value) || 0,
-        Number(document.getElementById("mc_extra").value) || 1
-      );
-      document.getElementById("mc_results").innerHTML = `
-        <div class="grid-3" style="margin:8px 0;">
-          <div class="metric-box"><div class="metric-label">Normal Profit</div><div class="metric-val">${E.formatMoney(r.normalProfit, v.currency)}</div><div style="font-size:0.78rem;color:var(--muted);">${r.normalPct.toFixed(0)}% margin</div></div>
-          <div class="metric-box"><div class="metric-label">Discount Profit</div><div class="metric-val ${r.discProfit <= 0 ? "bad" : ""}">${E.formatMoney(r.discProfit, v.currency)}</div><div style="font-size:0.78rem;color:var(--muted);">${r.discMarginPct.toFixed(0)}% margin</div></div>
-          <div class="metric-box"><div class="metric-label">Combo Profit</div><div class="metric-val good">${E.formatMoney(r.bundleProfit, v.currency)}</div><div style="font-size:0.78rem;color:var(--muted);">${r.bundlePct.toFixed(0)}% margin</div></div>
-        </div>
-        <div class="callout info"><strong>Advice:</strong> ${E.escHtml(r.advice)} (Est. monthly combo profit lift: <strong>${E.formatMoney(r.monthlyLift, v.currency)}</strong>)</div>
-      `;
-    };
-    ["mc_base", "mc_cost", "mc_disc", "mc_bonus", "mc_extra"].forEach((id) => {
-      document.getElementById(id).oninput = updateMargin;
-    });
-    updateMargin();
-
-    const updateLinks = () => {
-      const waUrl = E.buildWhatsAppLink(document.getElementById("tk_wa").value, document.getElementById("tk_msg").value);
-      const upiVal = document.getElementById("tk_upi").value.trim();
-      const upiUrl = upiVal ? E.buildUpiLink(upiVal, v.name, null, `Direct Order - ${v.name}`) : "";
-      document.getElementById("tk_links").innerHTML = `
-        <div class="copy-box" style="font-size:0.78rem;">${E.escHtml(waUrl)}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <button type="button" id="cpWaBtn" class="btn btn-sm">📋 Copy WhatsApp Link</button>
-          <a class="btn btn-success btn-sm" target="_blank" rel="noopener" href="${E.escHtml(waUrl)}">📲 Test WhatsApp Link</a>
-        </div>
-        ${upiUrl ? `<div class="copy-box" style="font-size:0.78rem;">${E.escHtml(upiUrl)}</div><button type="button" id="cpUpiBtn" class="btn btn-sm" style="margin-bottom:8px;">📋 Copy 0%-Fee UPI Link</button>` : ""}
-      `;
-      document.getElementById("cpWaBtn").onclick = () => copyText(waUrl, "WhatsApp link");
-      const cpUpi = document.getElementById("cpUpiBtn");
-      if (cpUpi) cpUpi.onclick = () => copyText(upiUrl, "UPI link");
-    };
-    ["tk_wa", "tk_msg", "tk_upi"].forEach((id) => {
-      document.getElementById(id).oninput = updateLinks;
-    });
-    updateLinks();
-
-    const makeStandee = () =>
-      E.renderPrintableStandeeHtml(
-        v,
-        document.getElementById("tk_hl").value,
-        document.getElementById("tk_off").value,
-        document.getElementById("tk_code").value,
-        E.buildWhatsAppLink(document.getElementById("tk_wa").value, document.getElementById("tk_msg").value),
-        document.getElementById("tk_upi").value.trim()
-      );
-    document.getElementById("printStandeeBtn").onclick = () => openPrintPreview(makeStandee(), "standee.html");
-    document.getElementById("dlStandeeBtn").onclick = () => downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_standee.html`, makeStandee(), "text/html");
-
-    document.querySelectorAll(".lesson-chk").forEach((el) => {
-      el.onchange = () => {
-        toggleCheck(el.dataset.key, el.checked);
-        showToast(el.checked ? "Skill completed! 🎉" : "Updated skill progress.");
-      };
-    });
-  }
-
-  // Global bindings
+  /* Global bindings */
   document.getElementById("venueSelect").onchange = (ev) => {
     state.activeId = ev.target.value;
     state.isAddingNew = false;
@@ -867,7 +1109,7 @@
     const md = E.renderPlaybookMarkdown(v, pack);
     downloadFile(`${v.name.toLowerCase().replace(/\s+/g, "_")}_NURTURE_playbook.md`, md, "text/markdown;charset=utf-8");
   };
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.onclick = () => {
       state.isAddingNew = false;
       state.activeTab = btn.dataset.tab;
