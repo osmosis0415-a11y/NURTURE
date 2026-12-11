@@ -19,3 +19,18 @@ Set these environment variables in the host's secret and configuration settings.
 Use a strong password and configure request limits at the HTTPS proxy, especially for staff authentication and new order submissions. Keep table URLs limited to diners at the venue. Copy each URL from the service desk and use it as the destination for that table's printed QR. Run a two-device acceptance check at the venue before printing the codes. Reuse the signing secret across deployments. Back up the database using SQLite's backup mechanism or the hosting provider's consistent snapshots.
 
 GitHub Pages hosts the existing marketing tools. It cannot host this Node.js process. This service uses polling to refresh orders and statuses. Payment and POS integration are outside this service.
+
+## Pickleball bookings
+
+Guests open `/courts` to see available slots. Staff use `/staff/courts` to confirm or decline requests and cancel confirmed reservations. Pending requests hold the slot. Declining or cancelling releases it. Guests can follow the request status in the browser where they booked. No payment or contact details are collected.
+
+The local demo includes one court with 60-minute slots. For venue deployment, configure these variables according to your actual court availability.
+
+| Variable | Example |
+| --- | --- |
+| NURTURE_COURTS | `{"court-1":"Pickleball Court"}` |
+| NURTURE_COURT_HOURS | `07:00-22:00` daily, Asia/Kolkata time |
+| NURTURE_COURT_MINUTES | `60` |
+| NURTURE_COURT_BOOKING_DAYS | `7` including today |
+
+Add venue-specific limits at the reverse proxy for booking requests before publishing the booking link. The booking page uses the configured daily hours across all courts. Update the service configuration for venue-specific operating hours before launch.
