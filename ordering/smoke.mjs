@@ -38,3 +38,23 @@ await call(action,{data:{status:'declined'},staff:true,status:409})
 await call(action,{data:{status:'served'},staff:true})
 assert.equal((await call(tracking)).status,'served')
 console.log('PASS: table links, staff authorization, server pricing, duplicate prevention and guest status updates')
+
+const schedule=await call('/api/courts')
+const tomorrow=await call('/api/courts?date='+schedule.dates[1])
+const court=tomorrow.courts[0]
+const slot=court.slots[0]
+const request={court:court.id,starts:slot.starts,requestId:randomUUID()}
+const booking=await call('/api/court-bookings',{data:request,status:201})
+assert.equal((await call('/api/court-bookings',{data:request})).id,booking.id)
+const contender={...request,requestId:randomUUID()}
+await call('/api/court-bookings',{data:contender,status:409})
+assert.ok(!(await call('/api/courts?date='+tomorrow.date)).courts[0].slots.some(x=>x.starts===slot.starts))
+await call('/api/staff/courts',{status:401})
+const path='/api/staff/courts/'+booking.id
+await call(path,{data:{status:'confirmed'},staff:true})
+assert.equal((await call('/api/court-bookings/'+booking.id)).status,'confirmed')
+await call(path,{data:{status:'cancelled'},staff:true})
+const replacement=await call('/api/court-bookings',{data:contender,status:201})
+await call('/api/staff/courts/'+replacement.id,{data:{status:'declined'},staff:true})
+assert.ok((await call('/api/courts?date='+tomorrow.date)).courts[0].slots.some(x=>x.starts===slot.starts))
+console.log('PASS: slot availability, duplicate prevention, staff confirmation, cancellation and decline')
