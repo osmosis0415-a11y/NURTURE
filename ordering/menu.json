@@ -1,0 +1,50 @@
+[
+  {
+    "id": "kaapi",
+    "name": "Filter Kaapi",
+    "category": "Coffee & Tea",
+    "description": "South Indian filter coffee with steamed milk.",
+    "price": 9500,
+    "veg": true
+  },
+  {
+    "id": "lime",
+    "name": "Mint Lime Soda",
+    "category": "Refreshers",
+    "description": "Fresh lime, mint and sparkling water.",
+    "price": 12500,
+    "veg": true
+  },
+  {
+    "id": "paneer",
+    "name": "Tandoori Paneer",
+    "category": "Small Plates",
+    "description": "Charred paneer with mint chutney.",
+    "price": 28500,
+    "veg": true
+  },
+  {
+    "id": "chicken",
+    "name": "Pepper Chicken",
+    "category": "Small Plates",
+    "description": "Pan-tossed chicken with black pepper and curry leaves.",
+    "price": 32500,
+    "veg": false
+  },
+  {
+    "id": "dal",
+    "name": "Dal Tadka & Jeera Rice",
+    "category": "Mains",
+    "description": "Yellow lentils with a cumin tempering and fragrant rice.",
+    "price": 29500,
+    "veg": true
+  },
+  {
+    "id": "halwa",
+    "name": "Warm Carrot Halwa",
+    "category": "Desserts",
+    "description": "Slow-cooked carrots with cardamom and toasted nuts.",
+    "price": 17500,
+    "veg": true
+  }
+]

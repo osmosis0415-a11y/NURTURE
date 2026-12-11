@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutso Social · Pickleball</title><style>
+:root{color-scheme:light;--ink:#302018;--accent:#77401f;--paper:#fbf6ee;--line:#e7d8c7}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:950px;margin:auto;padding:24px 20px 130px}header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:22px}h1{font:clamp(42px,8vw,80px) Georgia,serif;letter-spacing:-.055em;margin:.15em 0}p{line-height:1.5}strong{letter-spacing:.05em}button,input{font:inherit;padding:10px 13px;border:1px solid var(--line);background:#fffdf7;color:inherit;border-radius:8px}button{cursor:pointer;min-height:44px}button:disabled{opacity:.55;cursor:default}button.primary,button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #91642f;outline-offset:3px}input[type=search]{width:min(100%,440px);min-height:44px}nav,.filters,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}.card{background:#fffdf7;border:1px solid var(--line);border-radius:16px;padding:18px}.card h2{font:24px Georgia,serif;margin:10px 0}.card p{margin:8px 0 16px}.card small{color:#506451}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.qty{display:flex;align-items:center;gap:8px}.qty button{min-width:44px}.bottom{position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 20px max(12px,env(safe-area-inset-bottom))}.bottom>div{max-width:910px;margin:auto}.notice{color:#803a26}a{color:var(--accent)}li{margin:6px 0}details{margin-top:16px}dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);width:min(95vw,480px);padding:22px}dialog::backdrop{background:#202a2470}
+
+label{display:grid;gap:6px;margin-bottom:20px;max-width:300px}select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:inherit}
+</style></head>
+<body><main>
+<header><strong>Cutso Social</strong><h1>Pickleball</h1><a id="back" href="/">Cutso Social</a></header>
+<p id="notice" role="status"></p>
+<section id="guest" hidden><label>Booking date <select id="date"></select></label><div id="slots" class="grid"></div></section>
+<section id="receipt" hidden><h2>Your booking</h2><p id="reservation" aria-live="polite"></p><button id="another">Browse other slots</button></section>
+<dialog id="confirm"><h2>Request this slot</h2><p id="selection"></p><p>Staff will confirm your booking.</p><p id="problem" role="status"></p>
+<div class="actions"><button id="close">Back</button><button id="submit" class="primary">Request booking</button></div></dialog>
+</main><script>
+const get = id => document.getElementById(id)
+const saveKey = 'nurture-court-booking'
+let saved = {}
+try { saved = JSON.parse(localStorage.getItem(saveKey)) || {} } catch {}
+let bookingId = saved.id, pending = saved.pending, selected, busy = false, generation = 0
+const statuses = {pending:'Awaiting staff confirmation',confirmed:'Confirmed',declined:'Declined',cancelled:'Cancelled'}
+const dateFormat = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium'})
+const clock = new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})
+const time = slot => clock.format(new Date(slot.starts))+'–'+clock.format(new Date(slot.ends))
+const description = slot => slot.name+' · '+dateFormat.format(new Date(slot.starts))+' · '+time(slot)+' IST'
+function persist(value) {
+  try {localStorage.setItem(saveKey,JSON.stringify(value))} catch {}
+}
+function node(tag,text) {
+  const element=document.createElement(tag)
+  element.textContent=text || ''
+  return element
+}
+function button(text,action) {
+  const element=node('button',text)
+  element.onclick=action
+  return element
+}
+async function api(path,data) {
+  const options=data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {}
+  const response=await fetch(path,{...options,signal:AbortSignal.timeout(10000)})
+  const result=await response.json()
+  if(!response.ok) throw Object.assign(new Error(result.error),{status:response.status})
+  return result
+}
+async function showSlots(date) {
+  const request=++generation
+  const params=date?'?'+new URLSearchParams({date}):''
+  const data=await api('/api/courts'+params)
+  if(request!==generation) return
+  get('date').replaceChildren(...data.dates.map(day=>{
+    const option=node('option',dateFormat.format(new Date(day+'T12:00:00+05:30')))
+    option.value=day
+    return option
+  }))
+  get('date').value=data.date
+  get('slots').replaceChildren(...data.courts.map(court=>{
+    const card=node('article')
+    card.className='card'
+    card.append(node('h2',court.name))
+    const choices=node('div')
+    choices.className='actions'
+    for(const slot of court.slots) choices.append(button(time(slot),()=>{
+      selected={...slot,court:court.id,name:court.name}
+      get('selection').textContent=description(selected)
+      get('problem').textContent=''
+      get('confirm').showModal()
+    }))
+    if(!choices.children.length) choices.append(node('p','No available slots on this date.'))
+    card.append(choices)
+    return card
+  }))
+  if(!data.courts.length) get('slots').append(node('p','Online booking is currently unavailable.'))
+}
+async function showReceipt(booking) {
+  const id=bookingId
+  if(!id) return
+  booking ||= await api('/api/court-bookings/'+id)
+  if(id!==bookingId) return
+  get('guest').hidden=true
+  get('receipt').hidden=false
+  get('reservation').textContent=statuses[booking.status]+' · '+description(booking)
+}
+const report=error=>{get('notice').textContent=error.message}
+get('date').onchange=()=>showSlots(get('date').value).catch(report)
+get('close').onclick=()=>{if(!pending) get('confirm').close()}
+get('confirm').oncancel=event=>{if(pending) event.preventDefault()}
+get('another').onclick=()=>{
+  bookingId=null
+  persist({})
+  get('receipt').hidden=true
+  get('guest').hidden=false
+  showSlots().catch(report)
+}
+get('submit').onclick=async()=>{
+  if(busy) return
+  busy=true
+  get('submit').disabled=true
+  get('close').disabled=true
+  pending ||= {...selected,requestId:crypto.randomUUID()}
+  persist({pending})
+  let booking
+  try {
+    booking=await api('/api/court-bookings',pending)
+  } catch(error) {
+    if([400,409].includes(error.status)) {
+      pending=null
+      persist({})
+      showSlots(get('date').value).catch(report)
+    }
+    get('problem').textContent=error.message+(pending?' Retry to recover the same booking.':'')
+  } finally {
+    busy=false
+    get('submit').disabled=false
+    get('close').disabled=Boolean(pending)
+  }
+  if(booking) {
+    bookingId=booking.id
+    pending=null
+    persist({id:bookingId})
+    get('confirm').close()
+    showReceipt(booking).catch(report)
+  }
+}
+if(bookingId) showReceipt().catch(report)
+  else {
+    get('guest').hidden=false
+    showSlots().catch(report)
+    if(pending) {
+      get('selection').textContent=description(pending)
+      get('problem').textContent='Retry to recover your last booking request.'
+      get('close').disabled=true
+      get('confirm').showModal()
+    }
+  }
+setInterval(()=>showReceipt().catch(report),5000)
+</script></body></html>

@@ -58,8 +58,10 @@
   function savePos(v, db) {
     try {
       localStorage.setItem(KEY(v), JSON.stringify(db));
+      return true;
     } catch (e) {
       alert("Could not save: browser storage is full. Download a backup in POS Settings and clear old bills.");
+      return false;
     }
   }
 
