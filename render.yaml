@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: cutso-social
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./ordering/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    numInstances: 1
+    disk:
+      name: cutso-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NURTURE_SECRET
+        generateValue: true
+      - key: NURTURE_STAFF_PASSWORD
+        generateValue: true
+      - key: NURTURE_DB
+        value: /data/cutso.sqlite
+      - key: NURTURE_MENU
+        value: /app/ordering/cutso-menu.json
+      - key: NURTURE_TABLES
+        sync: false
+      - key: NURTURE_COURTS
+        value: '{"court-1":"Pickleball Court"}'
+      - key: NURTURE_COURT_HOURS
+        sync: false
+      - key: NURTURE_COURT_MINUTES
+        sync: false
+      - key: NURTURE_COURT_BOOKING_DAYS
+        value: "14"
