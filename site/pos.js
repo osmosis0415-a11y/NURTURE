@@ -575,6 +575,19 @@
       box.querySelectorAll(".pos-pay").forEach((b) => (b.onclick = () => {
         const unsent = o.items.some((i) => i.qty !== (i.sent || 0));
         if (unsent && !confirm("Some items were not sent to the kitchen (no KOT). Settle anyway?")) return;
+        const latest = loadPos(v);
+        if (JSON.stringify(latest) !== JSON.stringify(db)) {
+          h.toast("Billing data changed in another tab. Review the order and retry.");
+          rerender(); return;
+        }
+        if (!o.items.length || !Number.isFinite(t.total) || t.total < 0) {
+          h.toast("Invalid or empty bill"); return;
+        }
+        if (b.dataset.mode === "due" && !normPhone(o.customer && o.customer.phone)) {
+          h.toast("Enter a customer mobile number before recording credit."); return;
+        }
+        if (b.dataset.mode !== "due" && !confirm("Confirm payment received by " + b.dataset.mode.toUpperCase() + "?")) return;
+        b.disabled = true;
         db.seq += 1;
         const bill = {
           no: `${db.settings.prefix || "INV"}-${String(db.seq).padStart(4, "0")}`,
@@ -588,7 +601,7 @@
         db.bills.push(bill);
         delete db.open[o.key];
         ui.activeKey = null; ui.showCart = false;
-        save();
+        if (!save()) { rerender(); return; }
         if (box.querySelector("#posPrintOnSettle").checked) printReceipt(billHtml(v, db, bill), db.settings.width);
         h.toast(`Bill ${bill.no} settled · ₹${inr2(t.total)}`);
         rerender();
