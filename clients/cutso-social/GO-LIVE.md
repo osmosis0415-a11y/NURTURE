@@ -1,26 +1,30 @@
-# Cutso Social website — go-live steps
+# Deploy Cutso Social on Firebase Spark
 
-Everything is ready. Only `site-config.js` needs editing.
+This build uses Firebase Hosting, Firestore and Firebase Authentication. It has no Cloud Functions, paid server, or n8n requirement. Stay on Spark to avoid charges. Firebase quotas still apply.
 
-## 1. Fill in `site-config.js`
-- `phone`, `whatsapp`, `hours`, `instagram` (blank values stay hidden)
-- `court`: opening/closing hour, slot length, price per slot
-- `whatsapp` also turns on ordering from the table page (`order.html`). Without it, `order.html` is a view-only menu.
+## Set up Firebase
 
-## 2. Court booking (optional, needs Firebase)
-1. Firebase console → Firestore Database → Create (asia-south1, production mode).
-2. Firestore → Rules → paste `firestore.rules`, replace `OWNER_EMAIL@gmail.com` with the staff Google account(s) → Publish.
-3. Authentication → enable Google sign-in; Settings → Authorized domains → add the site's domain.
-4. Copy the web app config into `firebase` in `site-config.js`.
-Without Firebase, booking works in preview mode only (saved on each visitor's own phone) — do not announce booking until Firebase is set.
+1. Create a Firebase **Spark** project. Register a Web app and copy the public Web app configuration into `firebase` in `site-config.js`. Do not add a service account key to this repository.
+2. Create the default Firestore database in production mode. Enable **Google** sign-in for staff and **Anonymous** sign-in for guests. Under Authentication settings, authorize the hostname used for the site. Replace the placeholder Google email in `firestore.rules` with the exact approved staff email address.
+3. Confirm the menu and prices in the Cutso catalog before launch. Set the court schedule and slot price in `site-config.js`. Keep the slot grid stable while there are upcoming reservations. The site and booking documents use one court.
 
-## 3. Publish (free)
-Option A — GitHub Pages: create a repo (ideally under Cutso's own GitHub account), upload these files, Settings → Pages → Deploy from branch `main` / root.
-Option B — Netlify: drag this folder onto https://app.netlify.com/drop.
-Then add the site address to Cutso's Google Business Profile → Website, and to Firebase authorized domains.
+## Build and publish
 
-## 4. Use it
-- `index.html` — website, menu, court booking
-- `order.html?t=P4` — table menu; print one QR per table (NURTURE → Billing → Table QR ordering → Print table QR cards, with this page's address)
-- `admin.html` — staff court bookings (Google sign-in)
-- Table orders arrive on WhatsApp; paste them into NURTURE → Billing → Table QR ordering.
+From this directory, run:
+
+```sh
+node build-firebase.mjs
+npx firebase-tools login
+npx firebase-tools deploy --only hosting,firestore:rules --project YOUR_FIREBASE_PROJECT_ID
+```
+
+Use the Hosting URL printed by Firebase. Add its hostname to Authentication settings if it is missing.
+
+## Set up the staff desk
+
+1. Open `/admin.html` and sign in using an approved Google account. Create a table link, print its QR, and test it on a second phone. Keep those links at their assigned tables. Disabling a link prevents new orders through it.
+2. Submit a test order, accept it, and check the status on the guest phone. Open it in Billing and add it to the table bill. Use one designated till browser. Check business, tax, and printer settings before issuing a receipt. Bills and kitchen tickets use the browser's local storage. Use POS Settings to back them up.
+3. Test the same court slot on two phones. Firestore creates both slot and reservation in one batch, so only one request can book a given slot. Staff can view or cancel bookings. Contact guests directly when cancelling.
+4. Share the site after completing those checks. The existing NURTURE GitHub Pages preview remains a demo.
+
+Monitor Firebase usage during the pilot. Spark enforces its usage quotas. Hosting, court booking and order acceptance have no online payment integration.

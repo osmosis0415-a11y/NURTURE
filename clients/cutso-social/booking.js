@@ -36,7 +36,7 @@ export const BOOKING_CONFIG = {
   if (wa.length === 10) BOOKING_CONFIG.whatsapp = "91" + wa;
 })();
 
-const FB_VERSION = "13.5.0";
+const FB_VERSION = "11.10.0";
 const pad = (n) => String(n).padStart(2, "0");
 
 export function isDemo() {
@@ -74,9 +74,7 @@ export function label12(t) {
 }
 
 export function isPast(date, start) {
-  const [y, mo, d] = date.split("-").map(Number);
-  const [h, m] = start.split(":").map(Number);
-  return new Date(y, mo - 1, d, h, m) <= new Date();
+  return Date.parse(date + 'T' + start + ':00+05:30') <= Date.now();
 }
 
 function makeCode() {
@@ -91,7 +89,7 @@ function makeCode() {
 /* ------------------------------------------------------------------ */
 let fb = null;
 
-async function firebase() {
+export async function firebase() {
   if (fb) return fb;
   const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}`;
   const [appMod, fsMod, authMod] = await Promise.all([
@@ -99,6 +97,7 @@ async function firebase() {
     import(`${base}/firebase-firestore.js`),
     import(`${base}/firebase-auth.js`),
   ]);
+  if (fb) return fb;
   const app = appMod.initializeApp(BOOKING_CONFIG.firebase);
   fb = { fs: fsMod, auth: authMod, db: fsMod.getFirestore(app), authInst: authMod.getAuth(app) };
   return fb;
@@ -152,7 +151,9 @@ export async function book({ date, starts, name, phone, players, note }) {
     demoSave(s);
     return { code };
   }
-  const { fs, db } = await firebase();
+  const { fs, db, auth, authInst } = await firebase();
+  await authInst.authStateReady();
+  if (!authInst.currentUser) await auth.signInAnonymously(authInst);
   const batch = fs.writeBatch(db);
   for (const st of starts) {
     const id = slotId(date, st);

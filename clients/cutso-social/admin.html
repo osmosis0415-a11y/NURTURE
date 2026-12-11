@@ -31,13 +31,17 @@
   .code { font-family:ui-monospace, monospace; background:#f3ead9; padding:1px 6px; border-radius:6px; }
   .note { background:#fff4d6; border:1px solid #f0d58a; padding:10px 14px; border-radius:10px; margin-bottom:12px; font-size:14px; }
   .center { text-align:center; padding:60px 16px; }
+  #food-orders details svg { display:block; width:130px; max-width:100%; height:auto; }
+  #food-orders li { margin:12px 0; }
 </style>
 </head>
 <body>
-<header><b>Court bookings</b><span id="who" class="muted" style="color:#d9c6b0"></span></header>
-<main id="app"><p class="center">Loading…</p></main>
+<header><b>Cutso Social staff</b><span id="who" class="muted" style="color:#d9c6b0"></span></header>
+<main><nav><a href="#food-orders">Food orders</a> &nbsp; <a href="#court-bookings">Court bookings</a> &nbsp; <a href="./billing.html">Billing &amp; kitchen</a></nav><section id="food-orders"></section><section id="court-bookings"><h2>Pickleball bookings</h2><div id="app"><p class="center">Loading…</p></div></section></main><script src="./qrcode.js"></script>
 <script type="module">
   import * as B from "./booking.js";
+  import { mountOrderDesk } from "./live-orders.js";
+  let stopDesk, authRevision=0;
   const app = document.getElementById("app");
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const days = [...Array(B.BOOKING_CONFIG.daysAhead)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i - 1); return d; });
@@ -95,7 +99,19 @@
   B.onOwner((user) => {
     document.getElementById("who").innerHTML = user ? `${esc(user.email)} ${B.isDemo() ? "" : '<button id="so" style="margin-left:8px">Sign out</button>'}` : "";
     const so = document.getElementById("so"); if (so) so.onclick = () => B.ownerSignOut();
-    if (user) listen(); else { if (unsub) unsub(); signInView(); }
+    const revision=++authRevision;
+    stopDesk?.();
+    const desk=document.getElementById("food-orders");
+    desk.replaceChildren();
+    if (user?.email) {
+      listen().catch(error=>signInView(error.message));
+      mountOrderDesk(desk).then(stop=>{
+        if(revision===authRevision)stopDesk=stop;else stop();
+      }).catch(error=>{if(revision===authRevision)desk.textContent=error.message;});
+    } else {
+      if (unsub) unsub();
+      signInView();
+    }
   });
 </script>
 </body>

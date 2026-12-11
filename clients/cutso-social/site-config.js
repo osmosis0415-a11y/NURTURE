@@ -17,5 +17,10 @@ window.CUTSO_CONFIG = {
 
   // Firebase web config for live court booking (Firebase console → Project settings → Your apps → Web).
   // Leave apiKey empty to keep booking in preview mode (saved only on the visitor's own phone).
-  firebase: { apiKey: "", authDomain: "", projectId: "", appId: "" },
+  firebase: { apiKey: "", authDomain: "", projectId: "", appId: "" },  firebase: {
+    apiKey: "",
+    authDomain: "",
+    projectId: "",
+    appId: "",
+  },
 };
