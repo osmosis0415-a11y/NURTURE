@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from nurture import __app_name__, __version__
+from nurture import __app_name__, __edition__, __version__
 from nurture.agents.pipeline import MarketingStrategistPipeline
 from nurture.automation.autopilot import (
     export_strategy_pack,
@@ -27,6 +27,7 @@ from nurture.models import (
     StrategyRunResult,
 )
 from nurture.tools.free_builders import (
+    build_upi_payment_link,
     build_whatsapp_link,
     calculate_promo_margin,
     generate_printable_table_tent_html,
@@ -38,7 +39,15 @@ from nurture.tools.high_cost_replacers import (
     generate_direct_conversion_slip_html,
     generate_local_ad_blueprint,
     generate_review_reply,
+    get_indian_festival_playbook,
 )
+
+
+class UPILinkRequest(BaseModel):
+    upi_id: str
+    payee_name: str
+    amount_inr: float | None = Field(default=None, gt=0)
+    note: str = "Direct Order"
 
 
 class MarginCalcRequest(BaseModel):
@@ -112,6 +121,7 @@ def create_app(
         llm = LLMClient()
         return {
             "app": __app_name__,
+            "edition": __edition__,
             "version": __version__,
             "status": "ok",
             "configured_provider": llm.effective_provider(),
@@ -250,6 +260,17 @@ def create_app(
     def whatsapp_link(req: WhatsAppLinkRequest) -> dict:
         return {"url": build_whatsapp_link(req.phone_number, req.prefilled_message)}
 
+    @app.post("/api/tools/upi-link")
+    def upi_link(req: UPILinkRequest) -> dict:
+        return {
+            "url": build_upi_payment_link(
+                upi_id=req.upi_id,
+                payee_name=req.payee_name,
+                amount_inr=req.amount_inr,
+                note=req.note,
+            )
+        }
+
     @app.post("/api/tools/table-tent", response_class=HTMLResponse)
     def table_tent(req: TableTentRequest) -> str:
         return generate_printable_table_tent_html(
@@ -295,6 +316,13 @@ def create_app(
         if not biz:
             raise HTTPException(status_code=404, detail="Business not found")
         return generate_local_ad_blueprint(biz).model_dump()
+
+    @app.get("/api/businesses/{business_id}/tools/indian-festivals")
+    def indian_festivals(business_id: int) -> list[dict]:
+        biz = db.get_business(business_id)
+        if not biz:
+            raise HTTPException(status_code=404, detail="Business not found")
+        return get_indian_festival_playbook(biz)
 
     return app
 

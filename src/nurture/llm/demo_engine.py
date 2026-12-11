@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from nurture.models import (
     BusinessDiagnostic,
@@ -32,93 +31,117 @@ DAYS_OF_WEEK = [
 
 def _slug_tag(text: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9]+", "", text)
-    return f"#{cleaned}" if cleaned else "#LocalHospitality"
+    return f"#{cleaned}" if cleaned else "#VocalForLocal"
 
 
-def _fmt_money(amount: float, currency: str) -> str:
-    if amount >= 1000:
-        return f"{currency}{amount:,.0f}"
-    return f"{currency}{amount:,.2f}".rstrip("0").rstrip(".")
+def format_indian_currency(amount: float, currency: str = "₹") -> str:
+    """Format INR using Indian comma grouping (e.g., ₹1,25,000) or standard formatting for other currencies."""
+    if currency != "₹":
+        if amount >= 1000:
+            return f"{currency}{amount:,.0f}"
+        return f"{currency}{amount:,.2f}".rstrip("0").rstrip(".")
+
+    rounded = int(round(amount))
+    sign = "-" if rounded < 0 else ""
+    s = str(abs(rounded))
+    if len(s) <= 3:
+        return f"{sign}₹{s}"
+    last3 = s[-3:]
+    rest = s[:-3]
+    parts = []
+    while len(rest) > 2:
+        parts.append(rest[-2:])
+        rest = rest[:-2]
+    if rest:
+        parts.append(rest)
+    formatted = ",".join(reversed(parts)) + "," + last3
+    return f"{sign}₹{formatted}"
 
 
 def _venue_context(profile: BusinessProfile) -> dict[str, str]:
-    vt = profile.venue_type
-    if vt == "Boutique Hotel / B&B":
+    vt = profile.venue_type.lower()
+    if "hotel" in vt or "homestay" in vt or "resort" in vt or "b&b" in vt:
         return {
             "unit": "room nights",
-            "guest": "travelers & repeat guests",
+            "guest": "weekend travellers, families & midweek workcation guests",
             "visit_noun": "stay",
-            "action_verb": "Book direct",
-            "peak_slot": "weekend getaways",
-            "slow_bundle": "Stay 2 Midweek Nights, Get Late Checkout + Welcome Wine",
-            "upsell_focus": "direct-booking perks (breakfast, early check-in, spa/dining credit)",
-            "extra_units_per_slow_day": "4",
+            "action_verb": "Book direct on WhatsApp",
+            "peak_slot": "long weekends & Friday-Sunday stays",
+            "slow_bundle": "Midweek Workcation Deal: Stay 2 Nights, Get Free Breakfast + Late Checkout (0% OTA Fee)",
+            "upsell_focus": "direct-booking perks (complimentary breakfast, sunset chai/snacks, room upgrade)",
+            "extra_units_per_slow_day": "3",
+            "middlemen": "MakeMyTrip, Goibibo & Booking.com",
         }
-    if vt == "Cafe / Coffee Shop":
+    if "cafe" in vt or "chai" in vt or "coffee" in vt:
         return {
-            "unit": "morning & afternoon orders",
-            "guest": "coffee regulars & remote workers",
-            "visit_noun": "coffee run",
-            "action_verb": "Drop in",
-            "peak_slot": "weekend brunch rush",
-            "slow_bundle": "Midweek Pastry + Signature Brew Pairing",
-            "upsell_focus": "take-home beans, pastry add-ons, and afternoon coworking passes",
+            "unit": "chai/coffee & snack orders",
+            "guest": "office regulars, students & remote workers",
+            "visit_noun": "chai/coffee break",
+            "action_verb": "Drop in or WhatsApp pre-order",
+            "peak_slot": "weekend brunch & evening adda",
+            "slow_bundle": "Midweek Chai/Kaapi + Fresh Bake Combo (Save vs. Swiggy/Zomato)",
+            "upsell_focus": "take-home roast packs, fresh bakes, and afternoon workspace combos",
             "extra_units_per_slow_day": "22",
+            "middlemen": "Swiggy & Zomato",
         }
-    if vt == "Bakery / Patisserie":
+    if "bakery" in vt or "mithai" in vt or "patisserie" in vt:
         return {
             "unit": "box orders & counter visits",
-            "guest": "pastry lovers & local gift buyers",
-            "visit_noun": "bake drop",
-            "action_verb": "Pre-order",
-            "peak_slot": "Saturday morning bake-out",
-            "slow_bundle": "Midweek Tasting Box (4 Signature Bakes for the Price of 3)",
-            "upsell_focus": "office treat boxes, celebration pre-orders, and coffee pairings",
+            "guest": "local families, festive gift buyers & corporate offices",
+            "visit_noun": "sweet/bake order",
+            "action_verb": "Pre-order direct on WhatsApp",
+            "peak_slot": "weekends, birthdays & Indian festivals",
+            "slow_bundle": "Midweek Family Assortment Box (Buy 3 Signature Bakes/Sweets, Get 1 Free)",
+            "upsell_focus": "corporate gift hampers, Diwali/festival pre-orders & birthday cakes",
             "extra_units_per_slow_day": "18",
+            "middlemen": "Swiggy & Zomato",
         }
-    if vt == "Bar / Brewery":
+    if "pub" in vt or "bar" in vt or "brewery" in vt or "lounge" in vt:
         return {
-            "unit": "bar tabs",
-            "guest": "neighborhood regulars & after-work groups",
-            "visit_noun": "night out",
-            "action_verb": "Grab a seat",
-            "peak_slot": "Friday & Saturday nights",
-            "slow_bundle": "Craft Flight + Shareable Bites Table Deal",
-            "upsell_focus": "group pitchers, signature cocktail upgrades, and trivia/vinyl nights",
-            "extra_units_per_slow_day": "16",
+            "unit": "table tabs",
+            "guest": "corporate teams, cricket fans & weekend groups",
+            "visit_noun": "evening out",
+            "action_verb": "Reserve a table on WhatsApp",
+            "peak_slot": "Friday-Saturday nights & IPL match days",
+            "slow_bundle": "Midweek Corporate Gang Deal (2 Craft Drinks + 1 Signature Starter)",
+            "upsell_focus": "group pitchers, IPL match platters & corporate team bookings",
+            "extra_units_per_slow_day": "14",
+            "middlemen": "Zomato Gold & EazyDiner",
         }
-    if vt == "Fast Casual / Cloud Kitchen":
+    if "cloud" in vt or "tiffin" in vt or "qsr" in vt or "street" in vt or "fast" in vt:
         return {
             "unit": "direct orders",
-            "guest": "busy locals & office teams",
-            "visit_noun": "order",
-            "action_verb": "Order direct",
-            "peak_slot": "Friday dinner & weekend delivery",
-            "slow_bundle": "Midweek Feast-for-Two Direct Order Combo (0% aggregator markup)",
-            "upsell_focus": "direct-order QR inserts inside delivery bags to convert app buyers",
-            "extra_units_per_slow_day": "20",
+            "guest": "busy families, bachelors & nearby tech parks/offices",
+            "visit_noun": "meal order",
+            "action_verb": "Order direct via WhatsApp + UPI",
+            "peak_slot": "Friday dinner, IPL nights & weekend lunches",
+            "slow_bundle": "Zero-Commission Direct Meal Combo (Free Drink/Dessert via WhatsApp + UPI)",
+            "upsell_focus": "delivery-bag insert slips converting Swiggy/Zomato buyers to 0%-fee direct orders",
+            "extra_units_per_slow_day": "24",
+            "middlemen": "Swiggy & Zomato",
         }
     return {
-        "unit": "covers",
-        "guest": "diners & neighborhood regulars",
-        "visit_noun": "dinner",
-        "action_verb": "Reserve a table",
-        "peak_slot": "weekend dinner service",
-        "slow_bundle": "Midweek Chef's Pairing (Signature Dish + Drink for Two)",
-        "upsell_focus": "signature cocktails, shareable starters, and dessert flights",
+        "unit": "covers / family tables",
+        "guest": "local families, office teams & neighbourhood foodies",
+        "visit_noun": "dinner / lunch",
+        "action_verb": "Book a table or order direct on WhatsApp",
+        "peak_slot": "Friday-Sunday family dinners",
+        "slow_bundle": "Midweek Family Feast Pairing (Signature Main + Complimentary Starter/Dessert)",
+        "upsell_focus": "signature starters, mocktails/chai platters & family combos",
         "extra_units_per_slow_day": "15",
+        "middlemen": "Swiggy, Zomato & Dineout",
     }
 
 
 def generate_demo_diagnostic(profile: BusinessProfile) -> BusinessDiagnostic:
     ctx = _venue_context(profile)
-    hero_1 = profile.signature_items[0] if profile.signature_items else "House Signature Offering"
+    hero_1 = profile.signature_items[0] if profile.signature_items else "House Signature Special"
     hero_2 = (
         profile.signature_items[1]
         if len(profile.signature_items) > 1
-        else "High-Margin Beverage / Add-on"
+        else "High-Margin Beverage / Starter"
     )
-    slow_str = " & ".join(profile.slow_days) if profile.slow_days else "midweek shifts"
+    slow_str = " & ".join(profile.slow_days) if profile.slow_days else "Tuesday & Wednesday"
     peak_str = " & ".join(profile.peak_days) if profile.peak_days else "weekends"
     extra_per_day = int(ctx["extra_units_per_slow_day"])
     slow_day_count = max(1, len(profile.slow_days))
@@ -127,71 +150,71 @@ def generate_demo_diagnostic(profile: BusinessProfile) -> BusinessDiagnostic:
     budget = profile.monthly_marketing_budget
     if budget <= 0:
         allocation = {
-            "Organic Social Reels & Stories": 45,
-            "WhatsApp / SMS / Email Retention": 35,
-            "In-Venue QR & Referral Collaterals": 20,
+            "Instagram Reels & Local Food Creators": 40,
+            "WhatsApp Business Broadcasts + UPI Direct Orders": 35,
+            "Google Maps (GBP) & In-Store QR Standees": 25,
         }
     else:
         allocation = {
-            "Organic Content & Local Creator Tastings": 30,
-            "Hyper-Local Geo-Targeted Ads (3-5km radius)": 35,
-            "Guest Retention (WhatsApp / SMS / Email VIPs)": 20,
-            "In-Venue Table Tents, QR Capture & Print": 15,
+            "Organic Reels & Local Foodie Creators (Barter)": 25,
+            "Hyper-Local 3-5km Instagram/Meta Ads": 35,
+            "WhatsApp Direct Orders & VIP Repeat Broadcasts": 25,
+            "Table Standees, Bag Inserts & Print": 15,
         }
 
     return BusinessDiagnostic(
         executive_summary=(
-            f"{profile.name} ({profile.venue_type} in {profile.location}) has strong weekend momentum on "
-            f"{peak_str}, creating an immediate revenue opportunity by redirecting attention to {slow_str}. "
-            f"Centering campaigns around high-margin hero items like '{hero_1}' and capturing first-party "
-            f"guest contacts can unlock an estimated {_fmt_money(monthly_lift, profile.currency)}/month in "
-            f"incremental {ctx['unit']} without heavy discounting."
+            f"{profile.name} ({profile.venue_type} in {profile.location}) enjoys strong demand on "
+            f"{peak_str}, giving you two immediate high-cash opportunities: filling {slow_str} capacity and "
+            f"shifting repeat {ctx['middlemen']} guests onto 0%-commission direct WhatsApp + UPI ordering/booking. "
+            f"Leading with high-margin hero items like '{hero_1}' can unlock an estimated "
+            f"{format_indian_currency(monthly_lift, profile.currency)}/month in extra {ctx['unit']}."
         ),
         positioning_statement=(
-            f"For {profile.target_audience} in {profile.location}, {profile.name} is the go-to "
-            f"{profile.venue_type.lower()} known for {profile.usp or hero_1}, delivered with a "
-            f"{profile.brand_voice.lower()} experience worth returning to every week."
+            f"For {profile.target_audience} in {profile.location}, {profile.name} is the trusted local "
+            f"{profile.venue_type.lower()} celebrated for {profile.usp or hero_1}, offering warm Indian hospitality "
+            f"and unbeatable value when guests dine or order direct."
         ),
         strengths=[
-            f"Distinctive hero offerings led by '{hero_1}' and '{hero_2}' that photograph well and anchor margins.",
-            f"Clear {profile.brand_voice.lower()} brand identity suited for organic neighborhood word-of-mouth.",
-            f"Built-in demand peaks on {peak_str} that can be used to capture VIP contacts for {slow_str} fill.",
+            f"Crave-worthy hero offerings led by '{hero_1}' and '{hero_2}' built for Instagram Reels & word-of-mouth.",
+            f"Authentic local appeal in {profile.location} with strong repeat potential across families & nearby offices.",
+            f"Healthy {peak_str} footfall that can feed your free WhatsApp VIP list for {slow_str} fill.",
         ],
         growth_leaks=[
-            f"Under-utilized capacity on {slow_str} leaves fixed labor and overhead under-leveraged.",
-            "Weekend guests leave without joining a WhatsApp/SMS/Email VIP list, losing free repeat-visit reach.",
-            f"Menu/package upsell potential around {ctx['upsell_focus']} is rarely merchandised before arrival.",
+            f"Paying 18%-32% commissions to {ctx['middlemen']} on repeat guests who already know and love your brand.",
+            f"Empty capacity on {slow_str} while rent, electricity, and staff salaries stay fixed.",
+            "Guests pay via UPI and leave without joining your free WhatsApp Broadcast list or dropping a Google Maps review.",
         ],
         quick_wins_48h=[
-            f"Place QR 'Join the {profile.name} Locals Club' cards on every check/keycard offering a complimentary upgrade on {slow_str}.",
-            f"Pin a 15-second behind-the-scenes Reel showcasing '{hero_1}' to the top of Instagram with a direct '{ctx['action_verb']}' CTA.",
-            f"Update Google Business Profile & Instagram bio with your {slow_str} signature ritual and direct link.",
+            f"Print 10 counter standees (free from NURTURE) with your WhatsApp VIP link + UPI direct perk for {slow_str}.",
+            f"Staple a 'Skip 30% App Fees — Order Direct on WhatsApp' slip onto every {ctx['middlemen']} bag/bill today.",
+            f"Upload 3 fresh natural-light photos of '{hero_1}' to Google Maps (Google Business Profile) with your locality name.",
         ],
         budget_allocation=allocation,
         kpi_targets=[
             DiagnosticKPI(
                 metric=f"{slow_str} {ctx['unit'].title()} Lift",
                 baseline_assumption="Current midweek average",
-                target_30_day=f"+{extra_per_day} {ctx['unit']} per slow day (+20-30%)",
-                how_to_track="POS / PMS weekly day-of-week report",
+                target_30_day=f"+{extra_per_day} {ctx['unit']} per slow day (+25%)",
+                how_to_track="Daily POS / Petpooja / register day-of-week tally",
             ),
             DiagnosticKPI(
-                metric="VIP Retention List Growth",
-                baseline_assumption="Existing repeat contacts",
-                target_30_day="+150 to +250 opted-in local guests",
-                how_to_track="QR signup sheet / WhatsApp broadcast / email CRM",
+                metric="Direct WhatsApp + UPI Orders/Bookings",
+                baseline_assumption="Mostly Swiggy/Zomato/OTA",
+                target_30_day="Shift 30%+ of repeat orders to 0%-commission direct",
+                how_to_track="WhatsApp Business Labels ('Direct VIP', 'Midweek')",
             ),
             DiagnosticKPI(
-                metric="Average Check / ADR Lift",
-                baseline_assumption=_fmt_money(profile.average_check, profile.currency),
-                target_30_day=_fmt_money(profile.average_check * 1.12, profile.currency) + " (+12%)",
-                how_to_track="Bundle & signature item attachment rate in POS",
+                metric="Average Bill / Room ADR Lift",
+                baseline_assumption=format_indian_currency(profile.average_check, profile.currency),
+                target_30_day=format_indian_currency(profile.average_check * 1.12, profile.currency) + " (+12%)",
+                how_to_track="Combo & signature item attachment rate",
             ),
             DiagnosticKPI(
-                metric="Direct Promo Redemptions",
-                baseline_assumption="0 tracked codes",
-                target_30_day="40+ code redemptions across social & VIP blasts",
-                how_to_track="Simple code word at checkout (e.g., LOCALS / MIDWEEK)",
+                metric="Google Maps Reviews Growth",
+                baseline_assumption="Current Google rating",
+                target_30_day="+30 genuine local 5-star reviews in 30 days",
+                how_to_track="Google Business Profile dashboard (100% free)",
             ),
         ],
     )
@@ -201,11 +224,11 @@ def generate_demo_strategy(
     profile: BusinessProfile, diagnostic: BusinessDiagnostic
 ) -> ThirtyDayStrategy:
     ctx = _venue_context(profile)
-    hero_1 = profile.signature_items[0] if profile.signature_items else "Signature Hero Item"
+    hero_1 = profile.signature_items[0] if profile.signature_items else "Signature Hero Dish"
     hero_2 = (
         profile.signature_items[1]
         if len(profile.signature_items) > 1
-        else "House Favorite Pairing"
+        else "House Special Pairing"
     )
     slow_str = " & ".join(profile.slow_days) if profile.slow_days else "Tuesday & Wednesday"
     first_slow = profile.slow_days[0] if profile.slow_days else "Tuesday"
@@ -215,85 +238,85 @@ def generate_demo_strategy(
     event_hook = (
         profile.upcoming_events.split(",")[0].strip()
         if profile.upcoming_events
-        else "Seasonal Signature Drop"
+        else "Upcoming Indian Festival & IPL Special"
     )
 
     weeks = [
         WeeklyPlan(
             week_number=1,
-            theme="Foundation, Hero Spotlight & VIP List Capture",
-            primary_objective=f"Turn peak-day foot traffic into a reusable VIP guest list and spotlight '{hero_1}'.",
-            signature_promo=f"Locals Club Launch: Join via QR for a complimentary perk on your next {first_slow} {ctx['visit_noun']}.",
-            slow_day_tactic=f"Announce a recurring '{first_slow} Ritual' built around {ctx['slow_bundle']}.",
-            upsell_or_bundle=f"Pair '{hero_1}' + '{hero_2}' as a featured Server/Front-Desk Recommendation.",
+            theme="WhatsApp VIP Club, UPI Direct Setup & Hero Spotlight",
+            primary_objective=f"Capture every happy guest onto your free WhatsApp Business list and spotlight '{hero_1}'.",
+            signature_promo=f"Locals VIP Club: Message 'VIP' on WhatsApp for a free '{hero_2}' perk on your next {first_slow} {ctx['visit_noun']}.",
+            slow_day_tactic=f"Launch a recurring '{first_slow} Locals Ritual' built around {ctx['slow_bundle']}.",
+            upsell_or_bundle=f"Train staff to suggest '{hero_1}' + '{hero_2}' as the House Favourite Combo.",
             owner_checklist=[
-                "Print 20 table tents / counter cards with QR code to join WhatsApp/Email VIP Club.",
-                f"Film 3 raw 15-second vertical clips of '{hero_1}' being prepared during prep hour.",
-                "Brief staff on the 1-sentence upsell script for the signature pairing.",
-                "Refresh Instagram bio, highlight covers, and Google Business Profile photos.",
+                "Set up free WhatsApp Business Greeting Message + Labels ('VIP', 'Direct Order', 'Corporate').",
+                "Print 15 Table Standees & 40 Direct-Order Bag Inserts straight from NURTURE (zero designer cost).",
+                f"Film 3 raw 12-second Reels of '{hero_1}' steaming/freshly served in natural light.",
+                f"Update Google Maps (GBP) menu photos, hours, and WhatsApp link for {profile.location}.",
             ],
         ),
         WeeklyPlan(
             week_number=2,
-            theme=f"{slow_str} Recovery Sprint",
-            primary_objective=f"Drive immediate midweek bookings/visits on {slow_str} using value-added bundles instead of deep discounts.",
-            signature_promo=f"{ctx['slow_bundle']} — available exclusively on {slow_str} (limited spots).",
-            slow_day_tactic=f"Send a WhatsApp/SMS flash invite 24 hours before {first_slow} to all VIP list members.",
-            upsell_or_bundle=f"Highlight {ctx['upsell_focus']} at booking confirmation and arrival.",
+            theme=f"{slow_str} Fill & Swiggy/Zomato/OTA Commission Escape",
+            primary_objective=f"Boost {slow_str} revenue and move repeat {ctx['middlemen']} customers to 0%-commission direct orders.",
+            signature_promo=f"{ctx['slow_bundle']} — Direct / Dine-in Exclusive on {slow_str}.",
+            slow_day_tactic=f"Send a warm WhatsApp Broadcast 24 hours before {first_slow} afternoon (zero SMS fees).",
+            upsell_or_bundle=f"Offer 0% platform markup + free upgrade when guests pay direct via UPI.",
             owner_checklist=[
-                f"Launch geo-targeted local post boost (3km around {profile.location}) promoting the {slow_str} bundle.",
-                "Invite 3-5 local micro-creators (2k-15k followers) for a midweek tasting in exchange for Reels.",
-                f"Track redemptions of code 'MIDWEEK' on {slow_str} to measure exact ROI.",
+                "Staple Direct-Order Slips on 100% of delivery parcels or OTA checkout folders.",
+                f"Invite 4 local micro food-bloggers in {profile.location} (3k-20k followers) on barter for midweek Reels.",
+                f"Run a tight 3-4km Instagram Reel boost around {profile.location} (₹300-₹500/day max) on slow days only.",
             ],
         ),
         WeeklyPlan(
             week_number=3,
-            theme="Community Proof, Neighborhood Partnerships & Repeat Visits",
-            primary_objective="Build social proof and tap nearby offices, gyms, or boutique neighbors for steady referrals.",
-            signature_promo=f"Bring-a-Neighbor Perk: Regulars who bring a first-timer on {slow_str} unlock a complimentary '{hero_2}'.",
-            slow_day_tactic="Drop 25 'Neighbor VIP Passes' at 3 nearby complementary businesses (boutiques, studios, offices).",
-            upsell_or_bundle="Introduce a limited-run 'Off-Menu Secret Item' teased exclusively in Stories and VIP WhatsApp.",
+            theme="Tech Park / Society Partnerships & Google Maps Review Push",
+            primary_objective="Tap nearby gated communities (RWAs), offices, and colleges for steady recurring orders.",
+            signature_promo=f"Society & Office Neighbour Perk: Show office ID or society group screenshot on {slow_str} for a complimentary '{hero_2}'.",
+            slow_day_tactic="Share a single crisp WhatsApp flyer in 5 nearby apartment RWA groups (MyGate / NoBrokerHood / WhatsApp groups).",
+            upsell_or_bundle="Introduce a limited-batch 'Chef's Secret Midweek Special' teased only on WhatsApp Status & Instagram Stories.",
             owner_checklist=[
-                "Collect 5 guest testimonials / UGC photos and turn them into a carousel post.",
-                f"Walk into 3 nearby businesses in {profile.location} with sample bites or neighbor passes.",
-                "Send Week 3 VIP 'Secret Menu' message to trigger repeat visits within 14 days.",
+                "Message 5 nearby office admins / gated society coordinators with a free tasting sample & corporate combo menu.",
+                "Reply personally to every Google Maps & Zomato review using your locality keywords.",
+                "Post a 4-slide Guest Love Carousel on Instagram showcasing real reviews & happy tables.",
             ],
         ),
         WeeklyPlan(
             week_number=4,
-            theme=f"Seasonal Anchor ({event_hook}) & High-Ticket Pre-Bookings",
-            primary_objective=f"Lock in advance revenue around '{event_hook}' and convert 30-day first-timers into loyalists.",
-            signature_promo=f"Early-Access VIP Booking for '{event_hook}' — 48-hour head start before public announcement.",
-            slow_day_tactic="Offer a bounce-back voucher on weekend receipts valid only on next month's slow days.",
-            upsell_or_bundle=f"Pre-paid '{event_hook}' upgrade package featuring '{hero_1}' + '{hero_2}'.",
+            theme=f"Festival / Event Anchor ({event_hook}) & Pre-Order Revenue",
+            primary_objective=f"Lock in advance UPI pre-orders/bookings for '{event_hook}' before competitors start advertising.",
+            signature_promo=f"48-Hour VIP Early Bird for '{event_hook}' — Priority slots & complimentary festive add-on via WhatsApp.",
+            slow_day_tactic="Hand out weekend bounce-back coupons valid only on next month's slow days.",
+            upsell_or_bundle=f"Pre-paid '{event_hook}' Family/Group Feast Box featuring '{hero_1}' + '{hero_2}'.",
             owner_checklist=[
-                f"Open pre-orders / early reservations for '{event_hook}' to VIP list 48 hours early.",
-                "Review POS slow-day revenue vs. Week 1 baseline and identify top-performing offer.",
-                "Lock in next month's top 2 recurring promos inside the Automated Weekly Autopilot.",
+                f"Send VIP WhatsApp early-access invite for '{event_hook}' 10 days before the date.",
+                "Audit your Swiggy/Zomato/OTA commission statement vs. Week 1 to see cash saved via direct orders.",
+                "Lock in your winning slow-day combo inside NURTURE's Weekly Autopilot.",
             ],
         ),
     ]
 
     return ThirtyDayStrategy(
         north_star_goal=(
-            f"Fill {slow_str} capacity by 20-30%, grow average check toward "
-            f"{_fmt_money(profile.average_check * 1.12, profile.currency)}, and build a 200+ guest direct VIP list."
+            f"Fill {slow_str} capacity by 25%, shift 30%+ of repeat {ctx['middlemen']} guests to 0%-fee direct "
+            f"WhatsApp + UPI orders, and lift average bill to {format_indian_currency(profile.average_check * 1.12, profile.currency)}."
         ),
         core_campaign_hook=(
-            f"Make {profile.name} the signature midweek ritual in {profile.location} — "
-            f"celebrating '{hero_1}' and unforgettable {profile.brand_voice.lower()} hospitality."
+            f"Make {profile.name} the favourite local ritual in {profile.location} — celebrated for '{hero_1}', "
+            f"zero middleman markups when ordering direct, and genuine Indian hospitality."
         ),
         slow_day_recovery_playbook=[
-            f"Replace percentage-off discounting with high-perceived-value bundling: {ctx['slow_bundle']}.",
-            f"Trigger an automated WhatsApp/SMS '24-Hour Midweek Table/Spot Alert' every {DAYS_OF_WEEK[(DAYS_OF_WEEK.index(first_slow) - 1) % 7] if first_slow in DAYS_OF_WEEK else 'Monday'} afternoon.",
-            f"Hand out weekend 'Come Back on {first_slow}' bounce-back cards to every happy peak-day guest.",
-            f"Partner with 3 nearby local offices/studios in {profile.location} for exclusive midweek neighbor perks.",
+            f"Never run margin-killing 40% aggregator discounts — run high-value direct combos: {ctx['slow_bundle']}.",
+            f"Post a fresh WhatsApp Business Status + Broadcast every {DAYS_OF_WEEK[(DAYS_OF_WEEK.index(first_slow) - 1) % 7] if first_slow in DAYS_OF_WEEK else 'Monday'} at 4 PM.",
+            f"Partner with 3 nearby gated societies / offices in {profile.location} for exclusive {slow_str} neighbour perks.",
+            "Give every weekend guest a 'Midweek Return Treat' card at bill settlement.",
         ],
         weekly_roadmap=weeks,
         estimated_monthly_impact=(
-            f"Targeting +{extra_per_day} {ctx['unit']} per slow day across {slow_day_count} slow day(s)/week "
-            f"equals ~{_fmt_money(monthly_lift, profile.currency)}/month in incremental revenue "
-            f"(plus 10-15% check lift from bundled upsells)."
+            f"Adding +{extra_per_day} {ctx['unit']} per slow day across {slow_day_count} slow day(s)/week "
+            f"adds ~{format_indian_currency(monthly_lift, profile.currency)}/month in direct revenue — PLUS "
+            f"20-30% saved on every order shifted away from {ctx['middlemen']}."
         ),
     )
 
@@ -304,137 +327,196 @@ def generate_demo_calendar(
     days: int = 14,
 ) -> PromoCalendar:
     ctx = _venue_context(profile)
+    is_hinglish = "hinglish" in profile.copy_language.lower()
     hero_1 = profile.signature_items[0] if profile.signature_items else "House Signature"
-    hero_2 = (
-        profile.signature_items[1]
-        if len(profile.signature_items) > 1
-        else hero_1
-    )
-    hero_3 = (
-        profile.signature_items[2]
-        if len(profile.signature_items) > 2
-        else hero_1
-    )
+    hero_2 = profile.signature_items[1] if len(profile.signature_items) > 1 else hero_1
+    hero_3 = profile.signature_items[2] if len(profile.signature_items) > 2 else hero_1
     slow_str = " & ".join(profile.slow_days) if profile.slow_days else "Tuesday & Wednesday"
     first_slow = profile.slow_days[0] if profile.slow_days else "Tuesday"
-    city_tag = _slug_tag(profile.location.split(",")[0].split("-")[0].strip())
+    city_raw = profile.location.split(",")[0].split("-")[0].strip()
+    city_tag = _slug_tag(city_raw)
     brand_tag = _slug_tag(profile.name)
-    venue_tag = _slug_tag(profile.venue_type.split("/")[0].strip())
     event_hook = (
         profile.upcoming_events.split(",")[0].strip()
         if profile.upcoming_events
-        else "Seasonal Special"
+        else "Festive & IPL Specials"
     )
 
     social_platforms = [
-        p for p in profile.channels if p in ("Instagram", "TikTok", "Facebook")
-    ] or ["Instagram", "TikTok"]
+        p for p in profile.channels if p in ("Instagram", "YouTube Shorts", "Facebook", "TikTok")
+    ] or ["Instagram", "YouTube Shorts"]
 
-    templates = [
-        {
-            "pillar": "Hero Crave / Sizzle",
-            "format": "Short-Form Reel (12-18s)",
-            "hook": f"POV: You just ordered the {hero_1} at {profile.name}...",
-            "caption": (
-                f"Crafted fresh in {profile.location} — our {hero_1} is the reason locals keep coming back. "
-                f"Pair it with {hero_2} this week and taste why {profile.usp or 'our craft stands apart'}.\n\n"
-                f"{ctx['action_verb']} via the link in bio."
-            ),
-            "visual": f"Tight slow-motion close-up of '{hero_1}' steam/pour/plating in natural light, cut to smiling guest reaction.",
-            "cta": f"Tag who you're bringing this week & {ctx['action_verb'].lower()} in bio.",
-            "time": "11:30 AM",
-            "promo": "Hero Item Spotlight",
-        },
-        {
-            "pillar": "Slow-Day Ritual Promo",
-            "format": "Carousel (4 Slides) + Story Reminder",
-            "hook": f"Skip the weekend wait. Here's our {slow_str} secret...",
-            "caption": (
-                f"Why wait for {profile.peak_days[0] if profile.peak_days else 'Friday'}? "
-                f"Every {slow_str}, we run our locals-only {ctx['slow_bundle']}. "
-                f"Cozy vibes, zero rush, and our favorite '{hero_1}' front and center.\n\n"
-                f"Mention code MIDWEEK when you arrive."
-            ),
-            "visual": f"Slide 1 bold headline over warm venue shot; Slide 2 '{hero_1}'; Slide 3 '{hero_2}'; Slide 4 clear offer & hours.",
-            "cta": f"Save this post & claim your {first_slow} spot via bio link.",
-            "time": "4:30 PM",
-            "promo": f"{slow_str} Bundle",
-        },
-        {
-            "pillar": "Behind the Craft & Team",
-            "format": "Vertical Video / TikTok Storytime (20s)",
-            "hook": f"60 seconds inside prep hour at {profile.name} before doors open.",
-            "caption": (
-                f"Great hospitality starts hours before the first guest walks in. "
-                f"Here's how our team preps '{hero_2}' and sets the mood in {profile.location}. "
-                f"Come say hi to the crew this week!"
-            ),
-            "visual": "Fast-cut handheld clips: lights turning on, signature prep sounds (ASMR), team smiling at camera.",
-            "cta": "Drop a comment with your go-to order!",
-            "time": "10:00 AM",
-            "promo": "Brand Affinity",
-        },
-        {
-            "pillar": "Social Proof & Local Love",
-            "format": "Photo Carousel + Review Overlay",
-            "hook": f"\"Hands down our favorite spot in {profile.location}.\"",
-            "caption": (
-                f"Nothing beats hearing how much you love {hero_3} and our {profile.brand_voice.lower()} vibe. "
-                f"Thank you to every neighbor who dined, stayed, or shared a photo with us this week!\n\n"
-                f"Want VIP invites to secret specials? Join our Locals Club in bio."
-            ),
-            "visual": "Candid guest/atmosphere photo with clean 5-star review quote overlay + close-up of hero dish/space.",
-            "cta": "Join the Locals VIP Club (link in bio) for midweek perks.",
-            "time": "5:30 PM",
-            "promo": "VIP List Growth",
-        },
-        {
-            "pillar": "Weekend Anticipation & Upsell",
-            "format": "High-Energy Reel (10-15s)",
-            "hook": f"Your weekend plans in {profile.location}, officially sorted.",
-            "caption": (
-                f"Tables and spots fill fast on {' & '.join(profile.peak_days) if profile.peak_days else 'weekends'}! "
-                f"Treat yourself to '{hero_1}' + '{hero_2}' — and don't miss our upcoming {event_hook}."
-            ),
-            "visual": "Quick upbeat transitions matching audio beat: clinking glasses, bustling ambiance, hero showcase.",
-            "cta": f"{ctx['action_verb']} now before prime slots fill up.",
-            "time": "3:00 PM",
-            "promo": event_hook,
-        },
-        {
-            "pillar": "Interactive Story & Poll",
-            "format": "Instagram Stories (3 Frames)",
-            "hook": f"Help us pick next {first_slow}'s VIP perk!",
-            "caption": (
-                f"Frame 1: Poll — '{hero_1}' vs '{hero_2}'?\n"
-                f"Frame 2: Countdown sticker for {event_hook} early access.\n"
-                f"Frame 3: Direct link sticker to reserve/order."
-            ),
-            "visual": "Split-screen photo comparison with native Instagram Poll & Countdown stickers.",
-            "cta": "Vote in Stories & DM us 'VIP' for the secret code.",
-            "time": "1:00 PM",
-            "promo": "Engagement & DM Trigger",
-        },
-        {
-            "pillar": "Seasonal & Event Teaser",
-            "format": "Editorial Photo + Carousel",
-            "hook": f"First look: {event_hook} is almost here.",
-            "caption": (
-                f"We've been perfecting something special for {profile.location}: {event_hook}. "
-                f"Our Locals Club gets 48-hour early access before spots open to the public.\n\n"
-                f"Featuring limited-edition twists alongside '{hero_3}'."
-            ),
-            "visual": "Moody editorial shot of seasonal setup/offering with warm lighting and clean date overlay.",
-            "cta": "Tap bio link to get on the 48-hour Early Access list.",
-            "time": "6:00 PM",
-            "promo": event_hook,
-        },
-    ]
+    if is_hinglish:
+        templates = [
+            {
+                "pillar": "Hero Crave / Sizzle",
+                "format": "Instagram Reel / YT Short (12-15s)",
+                "hook": f"Bhai, {city_raw} mein isse better {hero_1} kahin nahi milega! 🔥",
+                "caption": (
+                    f"Freshly made in {profile.location} — ek baar {hero_1} + {hero_2} try karo at {profile.name}, "
+                    f"phir har week aane ka mann karega! 😍\n\n"
+                    f"Direct WhatsApp pe order/book karo — zero app markup, full pyaar. Link in bio!"
+                ),
+                "visual": f"Slow-motion steam/pour close-up of '{hero_1}' in natural daylight + first bite reaction.",
+                "cta": "Tag your foodie gang & WhatsApp us via bio link!",
+                "time": "12:15 PM",
+                "promo": "Hero Item Spotlight",
+            },
+            {
+                "pillar": "Slow-Day Ritual Promo",
+                "format": "Carousel (4 Slides) + WhatsApp Status",
+                "hook": f"Weekend ka wait kyun? {slow_str} ka sabse best plan sorted! ✨",
+                "caption": (
+                    f"Zero bheed, full sukoon, aur hamara locals-only {ctx['slow_bundle']} sirf {slow_str} ko! "
+                    f"'{hero_1}' + '{hero_2}' ke saath midweek mood set karo at {profile.name}, {profile.location}.\n\n"
+                    f"Counter pe bolo 'MIDWEEK' ya WhatsApp DM karo!"
+                ),
+                "visual": f"Slide 1 bold Hinglish headline; Slide 2 '{hero_1}'; Slide 3 '{hero_2}'; Slide 4 direct WhatsApp & timings.",
+                "cta": f"Save karo & {first_slow} ka plan abhi lock karo!",
+                "time": "4:30 PM",
+                "promo": f"{slow_str} Locals Ritual",
+            },
+            {
+                "pillar": "Direct Order / Commission Escape",
+                "format": "Owner Face-to-Camera Reel (20s)",
+                "hook": "Small business owners ke liye ek honest baat — skip the 30% app fees! 🙏",
+                "caption": (
+                    f"Jab aap {profile.name} se direct WhatsApp + UPI pe order ya book karte ho, "
+                    f"aapko milta hai lower price + free VIP treat, aur humara chhota local team grow hota hai. "
+                    f"Vocal for Local in {profile.location}! 🇮🇳"
+                ),
+                "visual": "Friendly owner/chef holding fresh parcel or smiling in courtyard — authentic, unscripted vibe.",
+                "cta": "Save our WhatsApp number from bio for direct 0%-fee orders!",
+                "time": "6:30 PM",
+                "promo": "Order Direct & Save",
+            },
+            {
+                "pillar": "Behind the Kitchen & Craft",
+                "format": "ASMR Prep Reel (15s)",
+                "hook": f"Subah prep hour at {profile.name} — asli freshness yahan se shuru hoti hai! 👨‍🍳",
+                "caption": (
+                    f"No shortcuts, no stale stock — har din fresh '{hero_2}' aur '{hero_3}' tayaar hota hai "
+                    f"aapke liye in {profile.location}. Aaj shaam milte hain!"
+                ),
+                "visual": "Crisp ASMR clips: spices sizzling / coffee pouring / fresh baking tray coming out.",
+                "cta": "Comment your all-time favourite order below!",
+                "time": "11:00 AM",
+                "promo": "Brand Trust",
+            },
+            {
+                "pillar": "Weekend / IPL / Festival Buzz",
+                "format": "High-Energy Reel (12s)",
+                "hook": f"Is weekend {profile.location} ka sabse tasty adda — {profile.name}! 🎉",
+                "caption": (
+                    f"Family dinner ho ya doston ke saath chill — '{hero_1}' aur {event_hook} aapka wait kar raha hai! "
+                    f"Prime tables jaldi fill ho jaati hain, WhatsApp pe pehle book kar lo."
+                ),
+                "visual": "Fast upbeat cuts: sizzling plates, clinking glasses/kulhads, happy crowd.",
+                "cta": f"{ctx['action_verb']} via bio link!",
+                "time": "5:00 PM",
+                "promo": event_hook,
+            },
+            {
+                "pillar": "Social Proof & Google Reviews",
+                "format": "Review Graphic + Story Poll",
+                "hook": f"\"Best spot in {profile.location} — 10/10 vibe & taste!\" ⭐⭐⭐⭐⭐",
+                "caption": (
+                    f"Dil se thank you {city_raw}! Aapke pyaar aur 5-star Google reviews se hi humara din banta hai. "
+                    f"Next visit pe '{hero_3}' zaroor try karna!"
+                ),
+                "visual": "Warm venue shot with real 5-star Google Maps review card overlay.",
+                "cta": "DM 'VIP' for our Locals Club midweek surprise!",
+                "time": "7:00 PM",
+                "promo": "VIP List Growth",
+            },
+        ]
+    else:
+        templates = [
+            {
+                "pillar": "Hero Crave / Sizzle",
+                "format": "Instagram Reel / YT Short (12-18s)",
+                "hook": f"POV: Fresh {hero_1} just landed on your table at {profile.name}...",
+                "caption": (
+                    f"Crafted fresh every day in {profile.location} — our {hero_1} paired with {hero_2} "
+                    f"is why locals keep coming back. {profile.usp or 'Authentic ingredients, zero shortcuts.'}\n\n"
+                    f"{ctx['action_verb']} via link in bio (0% third-party markup)."
+                ),
+                "visual": f"Slow-motion close-up of '{hero_1}' steam/pour/plating in natural window light.",
+                "cta": "Tag who you're bringing this week & tap bio link!",
+                "time": "12:15 PM",
+                "promo": "Hero Item Spotlight",
+            },
+            {
+                "pillar": "Slow-Day Ritual Promo",
+                "format": "Carousel (4 Slides) + WhatsApp Status",
+                "hook": f"Skip the weekend rush — meet our {slow_str} Locals Ritual in {city_raw}.",
+                "caption": (
+                    f"Why wait for Sunday? Every {slow_str}, enjoy our {ctx['slow_bundle']} featuring '{hero_1}' "
+                    f"at {profile.name}, {profile.location}. Unhurried hospitality & direct-guest perks!\n\n"
+                    f"Mention code MIDWEEK at checkout or on WhatsApp."
+                ),
+                "visual": f"Slide 1 clean headline; Slide 2 '{hero_1}'; Slide 3 '{hero_2}'; Slide 4 timings & WhatsApp details.",
+                "cta": f"Save this post & claim your {first_slow} spot!",
+                "time": "4:30 PM",
+                "promo": f"{slow_str} Locals Ritual",
+            },
+            {
+                "pillar": "Direct Order / Commission Escape",
+                "format": "Owner Face-to-Camera Reel (20s)",
+                "hook": f"A quick request from an independent {city_raw} small business owner...",
+                "caption": (
+                    f"Aggregators like {ctx['middlemen']} charge small independent venues 20-32% per order. "
+                    f"When you order or book directly on WhatsApp + UPI with {profile.name}, you save money, "
+                    f"get a complimentary VIP perk, and directly support our local team in {profile.location}."
+                ),
+                "visual": "Warm, genuine 20-second clip of the owner/chef welcoming guests from the venue.",
+                "cta": "Tap our WhatsApp link in bio to order/book direct!",
+                "time": "6:30 PM",
+                "promo": "Order Direct & Save",
+            },
+            {
+                "pillar": "Behind the Craft & Team",
+                "format": "Vertical Prep Video (15s)",
+                "hook": f"Inside morning prep at {profile.name} before doors open in {profile.location}.",
+                "caption": (
+                    f"Real taste starts hours before service. Watch our kitchen/crew prepare fresh '{hero_2}' "
+                    f"and '{hero_3}' from scratch. Come say hello this week!"
+                ),
+                "visual": "Handheld ASMR clips of fresh prep, sizzling spices/espresso pour, smiling staff.",
+                "cta": "Tell us your go-to order in the comments!",
+                "time": "11:00 AM",
+                "promo": "Brand Affinity",
+            },
+            {
+                "pillar": "Festival / IPL / Weekend Anticipation",
+                "format": "High-Energy Reel (12s)",
+                "hook": f"Your weekend plans in {profile.location}, officially sorted.",
+                "caption": (
+                    f"Prime slots fill quickly on {' & '.join(profile.peak_days) if profile.peak_days else 'weekends'}! "
+                    f"Treat your family & friends to '{hero_1}' + '{hero_2}' — and don't miss {event_hook}."
+                ),
+                "visual": "Upbeat beat-synced cuts of signature offerings, warm lighting, and happy guests.",
+                "cta": f"{ctx['action_verb']} before prime slots fill up!",
+                "time": "5:00 PM",
+                "promo": event_hook,
+            },
+            {
+                "pillar": "Social Proof & Google Reviews",
+                "format": "Photo Carousel + 5-Star Review Overlay",
+                "hook": f"\"Hands down our favourite spot in {profile.location}!\" ⭐⭐⭐⭐⭐",
+                "caption": (
+                    f"Grateful for every local guest who shares kind words on Google Maps! "
+                    f"Have you joined our free WhatsApp Locals Club for secret {first_slow} perks yet?"
+                ),
+                "visual": "Candid venue shot with clean 5-star Google review quote overlay + hero close-up.",
+                "cta": "DM 'VIP' or tap bio link to join our free WhatsApp Club.",
+                "time": "7:00 PM",
+                "promo": "VIP List Growth",
+            },
+        ]
 
     posts: list[CalendarPost] = []
-    # Post 5 days per week (skip heavy friction, focus on sustainable owner cadence)
-    post_schedule_offsets = [d for d in range(1, days + 1) if (d % 7) not in (0,)]
-    # Cap nicely so 14 days -> ~10-12 posts, 7 days -> 5-6 posts, 30 days -> ~22 posts
+    post_schedule_offsets = [d for d in range(1, days + 1) if (d % 7) != 0]
     for idx, day_offset in enumerate(post_schedule_offsets):
         if len(posts) >= max(5, int(days * 0.72)):
             break
@@ -442,13 +524,14 @@ def generate_demo_calendar(
         week_num = min(4, ((day_offset - 1) // 7) + 1)
         dow = DAYS_OF_WEEK[(day_offset - 1) % 7]
         platform = social_platforms[idx % len(social_platforms)]
+        is_stay = "hotel" in profile.venue_type.lower() or "homestay" in profile.venue_type.lower()
         hashtags = [
             brand_tag,
             city_tag,
-            f"{city_tag}Eats" if profile.venue_type != "Boutique Hotel / B&B" else f"{city_tag}Stay",
-            venue_tag,
-            "#SupportLocal",
-            _slug_tag(hero_1.split()[0]),
+            f"{city_tag}Stay" if is_stay else f"{city_tag}Foodies",
+            f"{city_tag}Eats" if not is_stay else "#IncredibleIndia",
+            "#VocalForLocal",
+            "#SupportLocalIndia",
         ]
         posts.append(
             CalendarPost(
@@ -470,20 +553,20 @@ def generate_demo_calendar(
 
     return PromoCalendar(
         cadence_summary=(
-            f"{len(posts)} high-impact posts across {days} days (~5 posts/week) balanced across "
-            f"{', '.join(social_platforms)} — engineered to take under 90 minutes/week to film and publish."
+            f"{len(posts)} India-tuned posts ({profile.copy_language}) across {days} days (~5 posts/week) "
+            f"for {', '.join(social_platforms)} + WhatsApp Status — takes under 90 minutes/week on a smartphone."
         ),
         content_pillars=[
             "Hero Crave / Sizzle",
             "Slow-Day Ritual Promo",
+            "Direct Order / Commission Escape",
             "Behind the Craft & Team",
-            "Social Proof & Local Love",
-            "Seasonal & Event Teaser",
+            "Festival / IPL / Weekend Buzz",
         ],
         seasonal_tie_ins=[
             t.strip() for t in profile.upcoming_events.split(",") if t.strip()
         ]
-        or ["Midweek Locals Ritual", "Weekend Preview Drop", "Monthly Seasonal Special"],
+        or ["IPL Match Nights", "Monsoon Specials", "Festive Family Hampers"],
         posts=posts,
     )
 
@@ -492,125 +575,134 @@ def generate_demo_retention(
     profile: BusinessProfile, strategy: ThirtyDayStrategy
 ) -> RetentionSuite:
     ctx = _venue_context(profile)
-    hero_1 = profile.signature_items[0] if profile.signature_items else "our signature favorite"
+    is_hinglish = "hinglish" in profile.copy_language.lower()
+    hero_1 = profile.signature_items[0] if profile.signature_items else "our signature favourite"
     hero_2 = (
         profile.signature_items[1]
         if len(profile.signature_items) > 1
-        else "a house-crafted pairing"
+        else "a house-special treat"
     )
     slow_str = " & ".join(profile.slow_days) if profile.slow_days else "Tuesday & Wednesday"
     first_slow = profile.slow_days[0] if profile.slow_days else "Tuesday"
     event_hook = (
         profile.upcoming_events.split(",")[0].strip()
         if profile.upcoming_events
-        else "our upcoming seasonal special"
+        else "our upcoming Festive Special"
     )
     avg = profile.average_check
     cur = profile.currency
 
+    wa_slow_body = (
+        (
+            f"Namaste {{first_name}}! 🙏 Is {first_slow} ko {profile.name} ({profile.location}) mein "
+            f"hamare Locals VIP Club ke liye special perk hai: {ctx['slow_bundle']} featuring {hero_1} + "
+            f"complimentary {hero_2} on the house! Bas 'YES' reply karo ya bill ke time ye message dikhao. "
+            f"Direct WhatsApp + UPI = zero extra app charges!"
+        )
+        if is_hinglish
+        else (
+            f"Namaste {{first_name}}! 🙏 Saving a few favourite spots for our Locals VIP Club this {first_slow} "
+            f"at {profile.name}, {profile.location}. Come enjoy our {ctx['slow_bundle']} featuring {hero_1} — "
+            f"plus a complimentary {hero_2} on the house when you reply 'COUNT ME IN' or show this message. "
+            f"Valid {slow_str} (direct dine-in / WhatsApp + UPI orders only)!"
+        )
+    )
+
     campaigns = [
         RetentionCampaign(
-            name=f"{first_slow} Slow-Night Flash Invite",
+            name=f"{first_slow} WhatsApp VIP Flash Invite",
             channel="WhatsApp",
-            trigger_type="Weekly Automated Slow-Day Fill",
-            target_segment="Opted-in Local VIPs (visited in last 60 days)",
-            send_timing=f"24 hours before {first_slow} at 3:30 PM",
-            subject_or_preview=f"Psst — Locals-only {first_slow} perk at {profile.name}",
-            message_body=(
-                f"Hey {{first_name}}! 👋 We're saving a few favorite spots for our Locals Club this {first_slow} "
-                f"at {profile.name}. Come in for our {ctx['slow_bundle']} featuring {hero_1} — and enjoy "
-                f"a complimentary {hero_2} upgrade on the house when you reply 'COUNT ME IN' or show this message. "
-                f"Valid {slow_str} only!"
-            ),
-            offer_mechanic=f"Complimentary upgrade / pairing with {ctx['slow_bundle']} (protects base check)",
-            expected_redemption_rate="12% - 18% of active WhatsApp list",
-            estimated_revenue_lift=f"~{_fmt_money(avg * 14, cur)} per blast (assuming 100-member list)",
+            trigger_type="Weekly Automated Slow-Day Fill (Free Broadcast List)",
+            target_segment="Opted-in Local Regulars & Nearby Residents",
+            send_timing=f"24 hours before {first_slow} at 4:00 PM IST",
+            subject_or_preview=f"Locals-only {first_slow} treat at {profile.name}",
+            message_body=wa_slow_body,
+            offer_mechanic=f"Complimentary upgrade with {ctx['slow_bundle']} (protects menu margins)",
+            expected_redemption_rate="14% - 22% on active Indian WhatsApp Broadcast lists",
+            estimated_revenue_lift=f"~{format_indian_currency(avg * 16, cur)} per blast (per 100 contacts)",
         ),
         RetentionCampaign(
-            name="48-Hour Post-Visit Thank You & Bounce-Back",
+            name="Skip App Commissions — Direct WhatsApp + UPI Switch",
+            channel="WhatsApp",
+            trigger_type="After First Delivery / OTA Stay",
+            target_segment=f"Recent {ctx['middlemen']} Guests",
+            send_timing="3 days after first order/stay at 11:30 AM IST",
+            subject_or_preview=f"Save on your next {profile.name} order (0% platform fees!)",
+            message_body=(
+                f"Hi {{first_name}}! Thank you for trying {profile.name} in {profile.location}. "
+                f"Quick tip for next time: ordering/booking directly with us on this WhatsApp number (pay easily via UPI) "
+                f"saves you platform markups AND unlocks a complimentary {hero_2} with {hero_1}! "
+                f"Just message 'DIRECT' anytime you're craving us."
+            ),
+            offer_mechanic="Zero middleman markup + complimentary signature pairing on first direct order",
+            expected_redemption_rate="20% - 30% direct conversion of repeat buyers",
+            estimated_revenue_lift=f"Saves 20-30% commission (~{format_indian_currency(avg * 25 * 0.25, cur)}/month saved per 25 orders)",
+        ),
+        RetentionCampaign(
+            name="48-Hour Post-Visit Thank You & Google Maps Review",
             channel="SMS",
             trigger_type="2 Days After Visit / Checkout",
-            target_segment="Recent First-Time Guests",
-            send_timing="48 hours post-visit at 11:00 AM",
+            target_segment="Recent Happy Guests",
+            send_timing="48 hours post-visit at 11:00 AM IST",
             subject_or_preview=f"Thank you for visiting {profile.name}!",
             message_body=(
-                f"Hi {{first_name}}, thanks so much for visiting {profile.name} in {profile.location}! "
-                f"If you loved your {ctx['visit_noun']}, a quick Google review means the world to our small team: {{review_link}}. "
-                f"P.S. Show code BACKSOON on any {first_slow} this month for a VIP treat with your {hero_1}."
+                f"Namaste {{first_name}}, thank you for visiting {profile.name} in {profile.location}! "
+                f"A quick 10-second Google Maps review helps our independent local team hugely: {{review_link}}. "
+                f"P.S. Mention code BACKSOON on any {first_slow} this month for a VIP treat with {hero_1}!"
             ),
-            offer_mechanic="Review request + midweek bounce-back incentive valid for 21 days",
-            expected_redemption_rate="10% - 15% repeat conversion within 3 weeks",
-            estimated_revenue_lift=f"~{_fmt_money(avg * 18, cur)}/month in repeat visits",
+            offer_mechanic="Google Maps SEO review boost + midweek bounce-back incentive",
+            expected_redemption_rate="12% - 18% review + repeat conversion",
+            estimated_revenue_lift=f"~{format_indian_currency(avg * 18, cur)}/month in repeat local visits",
         ),
         RetentionCampaign(
-            name="We Miss You — 45-Day Lapsed Guest Win-Back",
-            channel="Email",
-            trigger_type="No Visit / Order in 45 Days",
-            target_segment="Lapsed Past Guests",
-            send_timing="Thursday at 10:30 AM (ahead of weekend planning)",
-            subject_or_preview=f"Your favorite seat (& {hero_1}) misses you at {profile.name}",
-            message_body=(
-                f"Hi {{first_name}},\n\n"
-                f"It's been a little while since we last welcomed you at {profile.name} — and we've been busy in {profile.location}!\n\n"
-                f"This week we're featuring {hero_1} alongside {hero_2}, plus getting ready for {event_hook}. "
-                f"We'd love to welcome you back with a VIP Locals perk: mention code WELCOMEBACK on your next {slow_str} {ctx['visit_noun']} "
-                f"for our chef/host's complimentary pairing.\n\n"
-                f"{ctx['action_verb']} here: {{booking_link}}\n\n"
-                f"Warmly,\nThe {profile.name} Team"
-            ),
-            offer_mechanic="Warm personal check-in + midweek complimentary pairing",
-            expected_redemption_rate="6% - 10% win-back rate",
-            estimated_revenue_lift=f"~{_fmt_money(avg * 12, cur)}/month recovered",
-        ),
-        RetentionCampaign(
-            name=f"VIP Early Access — {event_hook}",
-            channel="Email",
-            trigger_type="48 Hours Before Public Event/Menu Launch",
-            target_segment="All VIP Subscribers & High-Spend Regulars",
-            send_timing="10 days prior to event/launch at 9:00 AM",
+            name=f"Festival & Event VIP Early Access — {event_hook}",
+            channel="WhatsApp",
+            trigger_type="10 Days Before Indian Festival / IPL / Long Weekend",
+            target_segment="All VIP Broadcast Regulars & Corporate Contacts",
+            send_timing="10 days prior at 10:30 AM IST",
             subject_or_preview=f"[VIP 48h Early Access] {event_hook} at {profile.name}",
             message_body=(
-                f"Hi {{first_name}},\n\n"
-                f"Before we announce {event_hook} on Instagram, we always open doors to our VIP regulars first.\n\n"
-                f"Highlights include {hero_1}, {hero_2}, and exclusive seasonal touches crafted for our {profile.location} community. "
-                f"Spots are limited — lock yours in over the next 48 hours to receive priority seating/perks.\n\n"
-                f"Reserve your VIP spot: {{booking_link}}\n\n"
-                f"See you soon,\n{profile.name}"
+                f"Namaste {{first_name}}! ✨ Before we announce {event_hook} on Instagram, "
+                f"our WhatsApp VIP family gets 48-hour early booking priority at {profile.name}.\n\n"
+                f"Featuring {hero_1}, {hero_2}, and limited-edition festive touches crafted in {profile.location}. "
+                f"Reply with your date & group size to block your slot with easy UPI confirmation!"
             ),
-            offer_mechanic="Scarcity & VIP priority access (zero discounting required)",
-            expected_redemption_rate="15% - 22% open-to-booking among top regulars",
-            estimated_revenue_lift=f"~{_fmt_money(avg * 25, cur)} in pre-committed revenue",
+            offer_mechanic="Priority festive/match-night slots with advance UPI booking (zero discounting)",
+            expected_redemption_rate="18% - 25% among regulars",
+            estimated_revenue_lift=f"~{format_indian_currency(avg * 25, cur)} in pre-booked festive revenue",
         ),
         RetentionCampaign(
-            name="Birthday / Celebration VIP Concierge",
-            channel="WhatsApp",
-            trigger_type="10 Days Before Guest Birthday or Anniversary",
-            target_segment="VIP Members with Celebration Date",
-            send_timing="10 days prior at 12:00 PM",
-            subject_or_preview=f"Let us celebrate you at {profile.name}!",
+            name="We Miss You — 45-Day Lapsed Regular Win-Back",
+            channel="Email",
+            trigger_type="No Visit / Order in 45 Days",
+            target_segment="Past Guests & Corporate Clients",
+            send_timing="Thursday at 11:00 AM IST",
+            subject_or_preview=f"Your favourite {hero_1} misses you at {profile.name}!",
             message_body=(
-                f"Happy early celebration, {{first_name}}! 🎉 We'd love to host you and your favorite people at {profile.name}. "
-                f"Book a group of 2+ anytime this month and enjoy a complimentary {hero_2} on us. "
-                f"Just reply with your preferred date and party size — we'll handle the rest!"
+                f"Namaste {{first_name}},\n\n"
+                f"It's been a little while since we last hosted you at {profile.name} in {profile.location}!\n\n"
+                f"This week our kitchen/team is featuring fresh {hero_1} alongside {hero_2}, plus gearing up for {event_hook}. "
+                f"Show code WELCOMEBACK on any {slow_str} for a complimentary chef's pairing on the house.\n\n"
+                f"Book or order direct on WhatsApp: {{booking_link}}\n\n"
+                f"Warm regards,\nThe {profile.name} Team"
             ),
-            offer_mechanic="Complimentary celebration item for parties of 2+ (high group check multiplier)",
-            expected_redemption_rate="20% - 30% redemption with 2.8x average group check",
-            estimated_revenue_lift=f"~{_fmt_money(avg * 2.8 * 8, cur)}/month from group celebrations",
+            offer_mechanic="Warm hospitality check-in + midweek complimentary pairing",
+            expected_redemption_rate="8% - 12% win-back rate",
+            estimated_revenue_lift=f"~{format_indian_currency(avg * 14, cur)}/month recovered",
         ),
     ]
 
     return RetentionSuite(
         retention_philosophy=(
-            f"Acquiring a brand-new guest in {profile.location} costs 5x more than inviting a happy past guest back. "
-            f"By capturing contacts during peak {(' & '.join(profile.peak_days)) if profile.peak_days else 'weekend'} volume "
-            f"and messaging via {', '.join([c for c in profile.channels if c in ('WhatsApp', 'SMS', 'Email')] or ['WhatsApp', 'Email'])}, "
-            f"{profile.name} builds an owned demand switch for {slow_str}."
+            f"In India, WhatsApp is opened 10x more than email and costs ₹0 with WhatsApp Business Broadcast Lists. "
+            f"By capturing guest numbers during peak {' & '.join(profile.peak_days) if profile.peak_days else 'weekend'} rush "
+            f"and accepting 0%-fee UPI direct payments, {profile.name} owns its customer base without paying {ctx['middlemen']} forever."
         ),
         list_building_tactics=[
-            f"Table-tent / check-presenter QR code: 'Join the {profile.name} Locals Club — get secret midweek perks.'",
-            "Wi-Fi splash screen or booking confirmation checkbox asking for birthday month + WhatsApp/Email opt-in.",
-            "Staff 5-second script for happy repeat faces: 'Are you on our VIP list for early seasonal invites?'",
-            "Direct-order bag inserts (for takeaway/delivery) offering a VIP bonus on the next direct order.",
+            f"UPI + Counter Standee: 'Join {profile.name} WhatsApp VIP Club — Unlock {first_slow} Treats & Direct 0%-Fee Orders.'",
+            f"Staple a printed Direct-Order slip (generated free in NURTURE) onto every {ctx['middlemen']} parcel or room key folder.",
+            "Post daily fresh visuals on WhatsApp Business Status (free, seen by regulars who saved your number).",
+            "Share a monthly RWA / gated-society WhatsApp menu in 3-5 nearby residential apartments.",
         ],
         campaigns=campaigns,
     )
@@ -618,127 +710,129 @@ def generate_demo_retention(
 
 def generate_demo_diy_toolkit(profile: BusinessProfile) -> DIYGrowthToolkit:
     ctx = _venue_context(profile)
-    hero_1 = profile.signature_items[0] if profile.signature_items else "your signature offering"
+    hero_1 = profile.signature_items[0] if profile.signature_items else "your signature dish"
     slow_str = " & ".join(profile.slow_days) if profile.slow_days else "Tuesday & Wednesday"
     first_slow = profile.slow_days[0] if profile.slow_days else "Tuesday"
 
     zero_cost_stack = [
         FreeToolReplacement(
-            category="Marketing Agency / Strategy Retainer",
-            paid_tool_replaced="Freelance / Local Marketing Agency",
-            typical_monthly_cost="$800 - $2,000 / mo",
-            free_alternative="This Open-Source AI Marketing Strategist (Offline Demo or Free Ollama Local AI)",
-            how_to_use_for_venue=f"Generate weekly slow-day promos for {slow_str}, social calendars, and guest messages in 2 minutes.",
+            category="Delivery & OTA Commission Bleed",
+            paid_tool_replaced=f"{ctx['middlemen']} (18%–32% per order)",
+            typical_monthly_cost="₹25,000 – ₹1,50,000 / mo",
+            free_alternative="WhatsApp Business Catalog + Direct UPI (0% MDR) + Porter/Dunzo/Own Rider",
+            how_to_use_for_venue=f"Convert repeat {profile.location} guests to direct WhatsApp orders using NURTURE's printable bag inserts.",
+        ),
+        FreeToolReplacement(
+            category="Digital Marketing Agency",
+            paid_tool_replaced="Local Social Media / Marketing Agency",
+            typical_monthly_cost="₹20,000 – ₹60,000 / mo",
+            free_alternative="NURTURE (100% Free Offline Engine or Local Ollama / Gemini Free Tier)",
+            how_to_use_for_venue=f"Generate weekly {slow_str} plans, Hinglish/English Reels calendars, and festive promos in 2 minutes.",
+        ),
+        FreeToolReplacement(
+            category="Paid CRM & SMS Blasts",
+            paid_tool_replaced="Paid Hospitality CRM / Bulk SMS / WhatsApp API SaaS",
+            typical_monthly_cost="₹4,000 – ₹15,000 / mo",
+            free_alternative="WhatsApp Business App (Free) + Labels + Broadcast Lists + Google Sheets",
+            how_to_use_for_venue=f"Save opted-in regulars with Labels ('VIP', 'Midweek') and send 1 weekly {first_slow} invite for ₹0.",
+        ),
+        FreeToolReplacement(
+            category="Graphic Design & Print Flyers",
+            paid_tool_replaced="Freelance Designer / Canva Pro",
+            typical_monthly_cost="₹3,000 – ₹15,000 / mo",
+            free_alternative="Canva Free + NURTURE Built-In Printable Standee & Bag-Slip Generator",
+            how_to_use_for_venue="Print A5 counter standees and 4-up bag inserts straight from any browser (Ctrl+P -> PDF) for ₹0.",
         ),
         FreeToolReplacement(
             category="Social Media Scheduling",
-            paid_tool_replaced="Hootsuite / Sprout Social / Later Pro",
-            typical_monthly_cost="$49 - $199 / mo",
+            paid_tool_replaced="Hootsuite / Later / Buffer Pro",
+            typical_monthly_cost="₹2,500 – ₹10,000 / mo",
             free_alternative="Meta Business Suite (100% Free)",
-            how_to_use_for_venue=f"Batch-schedule all Instagram & Facebook posts for {profile.name} every Sunday in 20 minutes.",
-        ),
-        FreeToolReplacement(
-            category="Graphic Design & Menus",
-            paid_tool_replaced="Paid Designer / Canva Pro",
-            typical_monthly_cost="$15 - $300 / mo",
-            free_alternative="Canva Free + Built-In Printable Table-Tent Generator (in this app)",
-            how_to_use_for_venue=f"Print your {slow_str} VIP table tents directly from this dashboard as PDF for $0.",
-        ),
-        FreeToolReplacement(
-            category="Short-Form Video (Reels/TikTok)",
-            paid_tool_replaced="Videographer / Adobe Premiere",
-            typical_monthly_cost="$250 - $800 / mo",
-            free_alternative="Smartphone + Instagram Edits / CapCut Free",
-            how_to_use_for_venue=f"Film 12-second natural-light clips of '{hero_1}' during prep hour—raw authentic clips outperform studio ads.",
-        ),
-        FreeToolReplacement(
-            category="Guest VIP Messaging & CRM",
-            paid_tool_replaced="Twilio SMS Blasts / Paid Hospitality CRM",
-            typical_monthly_cost="$60 - $250 / mo",
-            free_alternative="WhatsApp Business App (Free) + Google Sheets + Built-In wa.me Link Generator",
-            how_to_use_for_venue=f"Use WhatsApp Business Labels ('VIP', 'Midweek Regular') and Broadcast Lists to invite guests back on {first_slow}.",
+            how_to_use_for_venue=f"Schedule all Instagram & Facebook posts for {profile.name} every Sunday in 20 minutes.",
         ),
         FreeToolReplacement(
             category="Local SEO & Discovery",
-            paid_tool_replaced="Paid Local Directory / SEO Retainer",
-            typical_monthly_cost="$150 - $500 / mo",
-            free_alternative="Google Business Profile (100% Free)",
-            how_to_use_for_venue=f"Upload 2 fresh photos weekly, post your {slow_str} ritual under Updates, and reply to every review within 48 hours.",
+            paid_tool_replaced="Paid Local SEO / JustDial / Aggregator Ads",
+            typical_monthly_cost="₹8,000 – ₹25,000 / mo",
+            free_alternative="Google Business Profile (Google Maps India — 100% Free)",
+            how_to_use_for_venue=f"Post 2 fresh smartphone photos weekly & reply to every review with '{profile.location}' keywords.",
         ),
     ]
 
     micro_lessons = [
         OwnerMicroLesson(
-            title="Why Value Bundles Beat 20%-Off Discounts Every Time",
+            title="Stop Losing 30% to Swiggy/Zomato/OTAs — The Direct WhatsApp + UPI Playbook",
+            skill_area="Commission Escape",
+            duration_minutes=6,
+            why_it_matters=(
+                f"If you do ₹2,00,000/month on {ctx['middlemen']} at 28% commission, you lose ₹6,72,000 every year. "
+                "Converting even 35% of repeat regulars to direct WhatsApp + UPI keeps ₹2,00,000+ cash in your pocket."
+            ),
+            step_by_step=[
+                "Treat Swiggy/Zomato/OTAs ONLY as customer discovery—never as your repeat-order channel.",
+                "Print 4-up Direct-Order Slips from NURTURE Tab 5 and staple one onto every outgoing parcel/bill.",
+                "Offer a genuine win-win: zero platform price markup + a small free item when ordering on WhatsApp + UPI.",
+                "Save every direct buyer's number in WhatsApp Business under Label 'Direct VIP' and post weekly Statuses.",
+            ],
+            practice_exercise=f"Download & print 10 Direct-Order Slips from NURTURE Tab 5 and attach them to tonight's orders for {profile.name}.",
+        ),
+        OwnerMicroLesson(
+            title="Why Value Combos Beat 40%-Off Aggregator Discounts Every Time",
             skill_area="Profit-First Pricing",
             duration_minutes=5,
             why_it_matters=(
-                "A 20% flat discount slashes your profit margin by 40-60% and trains guests to wait for sales. "
-                "A value-added bundle (like a low-cost drink/pastry/perk included with full-price spend) feels generous while protecting cash."
+                "Deep flat discounts eat 50-70% of your net profit and attract one-time deal hunters. "
+                "A high-perceived-value combo (free chai/starter/dessert costing ₹25-₹60) feels generous while protecting cash."
             ),
             step_by_step=[
-                f"Pick one high-margin anchor item ('{hero_1}') that guests already love.",
-                "Pair it with a low-cost, high-perceived-value bonus (costing you under 10% of the check).",
-                f"Restrict the bundle strictly to {slow_str} so peak-day margins stay untouched.",
-                "Test the exact numbers in the Free Offer Margin Calculator inside this tab before launching.",
+                f"Pick your high-margin hero item ('{hero_1}') as the full-price anchor.",
+                "Bundle a low-cost, high-margin add-on (chai, mocktail, starter, or late checkout) worth under 10% of the bill.",
+                f"Offer the combo exclusively on {slow_str} so weekend margins stay at 100%.",
+                "Verify exact profit per bill in NURTURE's Free Margin Calculator before printing any offer.",
             ],
-            practice_exercise=f"Open the Offer Margin Calculator below and compare a 20% discount vs. a {ctx['slow_bundle']} bundle for {profile.name}.",
+            practice_exercise="Test a 25% discount vs. a free ₹40 add-on inside NURTURE's Offer Margin Calculator right now.",
         ),
         OwnerMicroLesson(
-            title="Film a Scroll-Stopping 12-Second Reel on Any Phone",
-            skill_area="DIY Content Creation",
-            duration_minutes=7,
-            why_it_matters=(
-                "Local diners and travelers trust real, warm, imperfect kitchen/venue moments far more than polished stock graphics."
-            ),
-            step_by_step=[
-                "Wipe your phone lens (single biggest quality boost) and stand near natural window light.",
-                f"Record 3 short clips (3-4 seconds each) of '{hero_1}': prep action, final plating/pour, and a warm venue shot.",
-                "Add a 1-line hook on screen in the first 2 seconds (copy directly from Tab 3).",
-                "Tag your exact neighborhood location so Instagram/TikTok serves it to locals within 5km.",
-            ],
-            practice_exercise=f"Film a single 10-second vertical clip of '{hero_1}' during tomorrow's prep hour—no tripod or editing software needed.",
-        ),
-        OwnerMicroLesson(
-            title="Build a Free 200-Guest WhatsApp VIP List Without Paid Ads",
-            skill_area="Owned Audience & Retention",
-            duration_minutes=6,
-            why_it_matters=(
-                "Social algorithms only show your posts to ~5-10% of followers. A free WhatsApp Business or email VIP list reaches 70%+ of your best guests for $0."
-            ),
-            step_by_step=[
-                "Install the free WhatsApp Business app and turn on a friendly Greeting Message.",
-                f"Use the Free WhatsApp Link Builder below to create a 1-tap 'Join {profile.name} Locals Club' link.",
-                "Generate and print a free Table Tent card from this tab and place it at checkout/tables.",
-                f"Message your VIP list at most once per week (24h before {first_slow}) with a genuine locals perk.",
-            ],
-            practice_exercise="Generate your custom WhatsApp VIP invite link and print 2 test table-tent cards today.",
-        ),
-        OwnerMicroLesson(
-            title="The 30-Day Free Google Business Profile Traffic Loop",
+            title="Win 'Near Me' Searches on Google Maps India for ₹0",
             skill_area="Free Local SEO",
             duration_minutes=5,
             why_it_matters=(
-                f"When someone searches 'best {profile.venue_type.lower()} near me' in {profile.location}, "
-                "Google ranks active profiles with recent photos and owner replies at the top—completely free."
+                f"Thousands of locals in {profile.location} search 'best {profile.venue_type.lower()} near me' on Google Maps every week. "
+                "Active profiles with recent photos and owner replies rank at the top completely free."
             ),
             step_by_step=[
-                "Open Google Business Profile and verify hours, phone, menu/booking link, and attributes.",
-                "Upload 2 smartphone photos every week (fresh dishes, cozy corners, smiling team).",
-                "Reply to every review (good or bad) using your venue name + neighborhood naturally.",
-                "Send your free Google Review link 48 hours after happy visits using the Tab 4 SMS template.",
+                "Add your direct WhatsApp/menu link, exact pin, parking/veg-nonveg attributes, and clear menu photos on Google Business Profile.",
+                "Upload 2 smartphone photos every week (fresh dishes, warm lighting, smiling staff).",
+                "Reply to every single review within 48 hours using NURTURE's Free Review Reply Studio.",
+                "Place a small 'Loved it? Rate us on Google Maps' QR card near the billing counter.",
             ],
-            practice_exercise=f"Reply to your 3 most recent Google reviews and upload 2 fresh photos of '{hero_1}' today.",
+            practice_exercise=f"Reply to your 3 latest Google Maps reviews using NURTURE Tab 5 and upload 2 fresh photos of '{hero_1}'.",
+        ),
+        OwnerMicroLesson(
+            title="Turn Indian Festivals, IPL Nights & Gated Societies Into Predictable Sales",
+            skill_area="Community & Seasonal Growth",
+            duration_minutes=6,
+            why_it_matters=(
+                "India has massive built-in celebration peaks—IPL, Navratri, Diwali, Holi, Eid, Rakhi, Monsoon, and Long Weekends. "
+                "Announcing pre-orders 10 days early to WhatsApp VIPs & apartment RWA groups locks in guaranteed cash."
+            ),
+            step_by_step=[
+                "Pick 1 upcoming festival or IPL/weekend hook from NURTURE's Indian Calendar 14 days ahead.",
+                "Create a simple Pre-Order Family Feast Box or Group Package with advance UPI booking.",
+                "Share a crisp 1-image menu + UPI/WhatsApp link in 3-5 nearby gated apartment groups & your VIP Broadcast.",
+                "Close pre-orders 24 hours early so kitchen prep has zero wastage.",
+            ],
+            practice_exercise=f"Plan 1 pre-order combo for your next festival or weekend in {profile.location} and draft its WhatsApp invite.",
         ),
     ]
 
     return DIYGrowthToolkit(
         empowerment_summary=(
-            f"You don't need an expensive agency or monthly SaaS subscriptions to market {profile.name}. "
-            f"By combining this free strategist with 6 zero-cost tools and 25 minutes of practical owner skills, "
-            f"you keep full ownership of your guest list, your margins, and your growth."
+            f"Built for India's independent F&B and hospitality owners: you do not need a ₹40,000/month agency "
+            f"or permanent 30% app commissions to grow {profile.name}. Combine NURTURE with WhatsApp Business, "
+            f"0%-fee UPI, and Google Maps to keep your hard-earned profits inside your business."
         ),
-        estimated_monthly_savings="$1,300 - $3,800 / month saved vs. agencies & paid marketing SaaS",
+        estimated_monthly_savings="₹55,000 – ₹1,85,000 / month saved vs. agencies, SaaS & app commissions",
         zero_cost_stack=zero_cost_stack,
         micro_lessons=micro_lessons,
     )

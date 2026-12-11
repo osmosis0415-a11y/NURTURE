@@ -6,11 +6,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from nurture.llm.client import LLMClient, LLMError
+from nurture.llm.demo_engine import format_indian_currency
 from nurture.models import BusinessProfile
 
 
 # ---------------------------------------------------------------------------
-# 1. Commission Escape Engine (Replaces 18-35% UberEats / Swiggy / OTA fees)
+# 1. Indian Commission Escape Engine (Swiggy / Zomato / MakeMyTrip / Goibibo)
 # ---------------------------------------------------------------------------
 
 
@@ -19,8 +20,9 @@ def calculate_commission_savings(
     commission_pct: float,
     conversion_target_pct: float = 35.0,
     direct_incentive_cost_pct: float = 5.0,
+    currency: str = "₹",
 ) -> dict[str, float | str]:
-    """Quantify annual commission bleed and cash recovered via direct conversion."""
+    """Quantify annual Swiggy/Zomato/OTA commission bleed and cash recovered via direct WhatsApp + UPI."""
     monthly_fee_lost = monthly_third_party_revenue * (commission_pct / 100.0)
     annual_fee_lost = monthly_fee_lost * 12.0
 
@@ -37,9 +39,9 @@ def calculate_commission_savings(
         "net_monthly_saved": round(net_monthly_saved, 2),
         "net_annual_saved": round(net_annual_saved, 2),
         "summary": (
-            f"Converting just {conversion_target_pct:.0f}% of third-party app/OTA orders to direct "
-            f"channels saves net {net_monthly_saved:,.2f}/month ({net_annual_saved:,.2f}/year) even after "
-            f"giving guests a generous direct-order perk."
+            f"Shifting just {conversion_target_pct:.0f}% of Swiggy/Zomato/OTA orders to direct WhatsApp + UPI "
+            f"saves net {format_indian_currency(net_monthly_saved, currency)}/month "
+            f"({format_indian_currency(net_annual_saved, currency)}/year) — even after gifting a direct guest perk!"
         ),
     }
 
@@ -50,26 +52,29 @@ def generate_direct_conversion_slip_html(
     direct_perk: str,
     direct_url_or_phone: str,
     promo_code: str = "DIRECTVIP",
+    upi_id: str = "",
 ) -> str:
     """
-    Generate a printable 4-up sheet of Delivery-Bag Inserts (for F&B) or
-    Checkout Bounce-Back Cards (for Boutique Hotels) to convert third-party guests to direct.
+    Generate a printable 4-up A4 sheet of Swiggy/Zomato Delivery-Bag Inserts (for F&B) or
+    MakeMyTrip/Goibibo/Booking.com Checkout Cards (for Indian Homestays & Hotels).
     """
     esc = html.escape
-    is_hotel = venue_type == "Boutique Hotel / B&B"
-    badge = "Book Direct & Save" if is_hotel else "Skip the Delivery App Fees"
+    vt = venue_type.lower()
+    is_hotel = "hotel" in vt or "homestay" in vt or "resort" in vt or "b&b" in vt
+    badge = "Book Direct & Save • 0% OTA Fee" if is_hotel else "Skip Swiggy / Zomato Fees"
     headline = (
-        "Next Time, Book Directly With Us!"
+        "Next Time, Book Directly on WhatsApp!"
         if is_hotel
-        else "Loved Your Meal? Order Direct Next Time!"
+        else "Loved Your Food? Order Direct Next Time!"
     )
     sub = (
-        "Third-party booking sites charge small independent inns up to 20% in fees. "
-        "Book directly with us next stay for the best rate + your VIP perk:"
+        "Booking portals like MakeMyTrip & Booking.com charge small Indian homestays 18–25% commission. "
+        "Book direct with us next stay for the best tariff + your VIP perk:"
         if is_hotel
-        else "Delivery apps take up to 30% from small local kitchens. "
-        "Order directly with us next time and enjoy:"
+        else "Delivery apps take up to 30% from small local kitchens + add platform fees to your bill. "
+        "Order directly on WhatsApp & pay via UPI next time to enjoy:"
     )
+    upi_line = f"<span><strong>UPI (0% Fee):</strong> {esc(upi_id)}</span>" if upi_id.strip() else ""
 
     single_card = f"""
     <div class="slip">
@@ -80,7 +85,8 @@ def generate_direct_conversion_slip_html(
       <div class="perk">{esc(direct_perk)}</div>
       <div class="meta">
         <span><strong>Code:</strong> {esc(promo_code)}</span>
-        <span><strong>Direct:</strong> {esc(direct_url_or_phone)}</span>
+        <span><strong>Direct WhatsApp / Call:</strong> {esc(direct_url_or_phone)}</span>
+        {upi_line}
       </div>
     </div>
     """
@@ -89,7 +95,7 @@ def generate_direct_conversion_slip_html(
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>{esc(business_name)} — Direct Conversion Slips (4-Up Print Sheet)</title>
+  <title>{esc(business_name)} — Direct Order / Booking Slips (4-Up Print Sheet)</title>
   <style>
     @page {{ size: A4 portrait; margin: 10mm; }}
     * {{ box-sizing: border-box; }}
@@ -121,7 +127,7 @@ def generate_direct_conversion_slip_html(
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       padding: 4px 10px;
       border-radius: 999px;
       margin-bottom: 8px;
@@ -158,14 +164,78 @@ def generate_direct_conversion_slip_html(
   <div class="grid">
     {single_card * 4}
   </div>
-  <p class="tip">Press <strong>Ctrl+P</strong> to print 4 cards per page and cut along the dashed lines — staple one onto every delivery bag or hand to every OTA checkout guest!</p>
+  <p class="tip">Press <strong>Ctrl+P</strong> to print 4 cards per A4 page — staple onto every Swiggy/Zomato parcel or hand to MakeMyTrip/Booking.com guests at checkout!</p>
 </body>
 </html>
 """
 
 
 # ---------------------------------------------------------------------------
-# 2. Free Menu / Package Profit Engineering Matrix (Replaces $1,500+ Consultants)
+# 2. Indian Festival, IPL & Seasonal Promo Playbook (Built-in Free Calendar)
+# ---------------------------------------------------------------------------
+
+
+def get_indian_festival_playbook(profile: BusinessProfile) -> list[dict[str, str]]:
+    hero_1 = profile.signature_items[0] if profile.signature_items else "Signature Hero Item"
+    vt = profile.venue_type.lower()
+    is_stay = "hotel" in vt or "homestay" in vt or "resort" in vt
+
+    return [
+        {
+            "Occasion": "🏏 IPL Cricket Season (Mar – May)",
+            "When to Announce": "7 days before opening match",
+            "High-Margin Promo Idea": (
+                "Match-Night Weekend Stay + Rooftop Screening Package"
+                if is_stay
+                else f"IPL Powerplay Combo: '{hero_1}' + 2 Drinks / Starters via WhatsApp Direct Order (0% app fee)"
+            ),
+            "WhatsApp / RWA Hook": "Live match + zero delivery surge — pre-book your family/gang box by 6:30 PM!",
+        },
+        {
+            "Occasion": "🌧️ Monsoon Chai & Comfort Season (Jun – Sep)",
+            "When to Announce": "First week of rains",
+            "High-Margin Promo Idea": (
+                "Rainy-Day Midweek Workcation: Free Hot Kulhad Chai & Pakoras every evening"
+                if is_stay
+                else f"Baarish Special: Hot Chai/Filter Kaapi + '{hero_1}' Rainy Afternoon Combo (3 PM – 6 PM)"
+            ),
+            "WhatsApp / RWA Hook": "Raining outside? Skip soggy aggregator delays — direct warm delivery in your locality!",
+        },
+        {
+            "Occasion": "🪔 Navratri & Dussehra (Sep – Oct)",
+            "When to Announce": "10 days prior",
+            "High-Margin Promo Idea": (
+                "Festive Family Getaway + Satvik Breakfast & Garba Night Transfers"
+                if is_stay
+                else "Dedicated Satvik / No-Onion-No-Garlic Festive Thali & Post-Garba Late-Night Combos"
+            ),
+            "WhatsApp / RWA Hook": "100% pure kitchen-separated Navratri Thali pre-orders open on WhatsApp!",
+        },
+        {
+            "Occasion": "✨ Diwali & Bhai Dooj (Oct – Nov)",
+            "When to Announce": "21 days prior (corporate) / 10 days (families)",
+            "High-Margin Promo Idea": (
+                "Diwali Long-Weekend Direct Family Suite + Courtyard Diya Dinner"
+                if is_stay
+                else f"Artisanal Diwali Gift Hampers & Family Party Trays anchored around '{hero_1}' (UPI advance booking)"
+            ),
+            "WhatsApp / RWA Hook": "Bulk corporate & apartment gifting discounts — taste-test samples available this week!",
+        },
+        {
+            "Occasion": "🎉 Holi, Eid & Long Weekends (Jan 26, Aug 15, Dec 25–31)",
+            "When to Announce": "12 days prior",
+            "High-Margin Promo Idea": (
+                "3-Night Long-Weekend Direct Escape (Book Direct for Complimentary Sunset Dinner)"
+                if is_stay
+                else f"Festive Family Feast Box / Thandai / Biryani Handi Pre-Order featuring '{hero_1}'"
+            ),
+            "WhatsApp / RWA Hook": "48-hour VIP Early Bird for our WhatsApp Locals Club before public Instagram launch!",
+        },
+    ]
+
+
+# ---------------------------------------------------------------------------
+# 3. Free Menu / Package Profit Engineering Matrix (Replaces ₹50k+ Consultants)
 # ---------------------------------------------------------------------------
 
 
@@ -213,7 +283,6 @@ def analyze_menu_engineering(items: list[MenuItemInput]) -> MenuEngineeringRepor
     avg_cm = (total_profit / total_units) if total_units > 0 else (
         sum(i.price - i.unit_cost for i in items) / len(items)
     )
-    # Classic hospitality Kasavana & Smith 70% popularity benchmark
     pop_threshold = (total_units / len(items)) * 0.70 if total_units > 0 else 1.0
 
     analyzed: list[MenuItemAnalysis] = []
@@ -230,29 +299,29 @@ def analyze_menu_engineering(items: list[MenuItemInput]) -> MenuEngineeringRepor
         if high_profit and high_pop:
             cat: Literal["Star", "Plowhorse", "Puzzle", "Dog"] = "Star"
             action = (
-                "Protect quality & highlight in a visual box on your menu/website. "
+                "Protect recipe consistency & highlight in a Chef's Special box on your menu & WhatsApp Catalog. "
                 "Feature in Instagram Reels and train staff to recommend it."
             )
             upside_weekly += wk_profit * 0.08
         elif not high_profit and high_pop:
             cat = "Plowhorse"
             action = (
-                "High demand, lower margin: test a gentle 5-8% price increase, trim hidden ingredient "
-                "waste, or pair it with a high-margin drink/add-on bundle."
+                "High demand, lower margin: test a gentle 5-8% price adjustment, tighten portion control, "
+                "or pair it with a high-margin beverage/starter combo."
             )
             upside_weekly += item.price * 0.06 * item.weekly_units_sold
         elif high_profit and not high_pop:
             cat = "Puzzle"
             action = (
-                "Hidden goldmine! High margin but under-ordered: rename with mouth-watering wording, "
-                "move to the top-right menu sweet spot, and spotlight it as your slow-day feature."
+                "Hidden profit gem! High margin but under-ordered: add a crisp photo on Swiggy/Google/WhatsApp, "
+                "give it a mouth-watering name, and feature it as your midweek combo hero."
             )
             upside_weekly += cm * max(3, int(item.weekly_units_sold * 0.35))
         else:
             cat = "Dog"
             action = (
-                "Low profit & low demand: remove from menu to simplify prep/inventory, "
-                "or replace with a higher-margin seasonal special."
+                "Low profit & low demand: trim from the menu to reduce kitchen spoilage/inventory costs, "
+                "or replace with a high-margin seasonal/festive special."
             )
             upside_weekly += max(0.0, avg_cm * 2)
 
@@ -273,12 +342,12 @@ def analyze_menu_engineering(items: list[MenuItemInput]) -> MenuEngineeringRepor
 
     takeaways = [
         f"Portfolio split: {counts['Star']} Star(s), {counts['Plowhorse']} Plowhorse(s), {counts['Puzzle']} Puzzle(s), {counts['Dog']} Dog(s).",
-        "Fastest profit win: Promote your Puzzles on social media and train staff to suggest them—every extra sale adds above-average cash.",
-        "Margin shield: Reprice or bundle your Plowhorses gently (+5-8%) to protect profits without losing loyal regulars.",
+        "Fastest cash win: Push your Puzzles via WhatsApp Status, Instagram Reels, and waiter suggestions — every extra order earns above-average profit.",
+        "Protect margins: Bundle your Plowhorses with high-margin drinks/add-ons instead of discounting them.",
     ]
     if counts["Dog"] > 0:
         takeaways.append(
-            f"Simplify operations: Trimming {counts['Dog']} Dog item(s) cuts food waste, speeds up prep, and shifts orders to Stars."
+            f"Cut wastage: Removing {counts['Dog']} Dog item(s) lowers raw material waste and speeds up kitchen prep during rush hours."
         )
 
     return MenuEngineeringReport(
@@ -292,7 +361,7 @@ def analyze_menu_engineering(items: list[MenuItemInput]) -> MenuEngineeringRepor
 
 
 # ---------------------------------------------------------------------------
-# 3. Free Review & Reputation Reply Studio (Replaces $300-600/mo Birdeye/Podium)
+# 4. Free Google Maps / Zomato Review Reply Studio
 # ---------------------------------------------------------------------------
 
 
@@ -311,20 +380,20 @@ def generate_review_reply(
     provider: str | None = None,
 ) -> ReviewReplyResult:
     llm = LLMClient(provider=provider)
-    hero_1 = profile.signature_items[0] if profile.signature_items else "our signature favorites"
+    hero_1 = profile.signature_items[0] if profile.signature_items else "our signature favourites"
     city = profile.location.split(",")[0].split("-")[0].strip()
 
     if llm.is_live_llm:
         system_prompt = (
-            "You are a warm, calm, reputation-savvy hospitality owner replying to a public Google/TripAdvisor review. "
-            "Never argue defensively. Weave in the venue name and city naturally for free local SEO."
+            "You are a warm, calm Indian hospitality owner replying to a public Google Maps, Zomato, or TripAdvisor review. "
+            "Never sound defensive. Weave in the venue name and Indian locality naturally for free local SEO."
         )
         user_prompt = (
             f"Venue: {profile.name} ({profile.venue_type} in {profile.location})\n"
-            f"Brand Voice: {profile.brand_voice}\n"
+            f"Brand Voice: {profile.brand_voice} | Style: {profile.copy_language}\n"
             f"Reviewer: {reviewer_name or 'Guest'} | Rating: {rating}/5\n"
             f"Review: {review_text}\n\n"
-            "Write a genuine, concise owner reply (60-110 words) plus a practical internal team follow-up action."
+            "Write a genuine, concise owner reply (60-110 words) plus a practical internal staff follow-up action."
         )
         try:
             return llm.generate_structured(system_prompt, user_prompt, ReviewReplyResult)
@@ -334,44 +403,44 @@ def generate_review_reply(
     guest = reviewer_name.strip() or "there"
     if rating >= 4:
         return ReviewReplyResult(
-            tone_strategy="Warm gratitude + gentle repeat-visit invite + natural local SEO",
+            tone_strategy="Warm Indian hospitality + repeat invite + Google Maps local SEO",
             reply_text=(
-                f"Hi {guest}, thank you so much for the kind {rating}-star review and for spending time with us "
-                f"at {profile.name} in {profile.location}! Our small team pours a lot of heart into every "
-                f"detail, and hearing you had a wonderful experience truly makes our week. Next time you're "
-                f"in {city}, we'd love to welcome you back for {hero_1}—say hello to the team when you stop by!"
+                f"Namaste {guest}, thank you so much for the generous {rating}-star review and for visiting "
+                f"{profile.name} in {profile.location}! Our small team puts a lot of care into every detail, "
+                f"and your kind words truly made our day. Next time you're around {city}, we'd love to host you "
+                f"again for {hero_1} — do say hello to the team when you drop in!"
             ),
-            internal_team_action="Screenshot this review, share it in your staff group chat to celebrate the team, and repurpose it as a social proof Story.",
+            internal_team_action="Share a screenshot in your staff WhatsApp group to appreciate the team and post it to Instagram Stories.",
             local_seo_keywords_used=[profile.name, profile.location, profile.venue_type, hero_1],
         )
     if rating == 3:
         return ReviewReplyResult(
-            tone_strategy="Appreciative, accountable, and inviting a second chance offline",
+            tone_strategy="Respectful, accountable, and inviting a second visit",
             reply_text=(
-                f"Hi {guest}, thank you for visiting {profile.name} in {profile.location} and sharing your "
-                f"honest feedback. We're glad parts of your experience stood out, and we appreciate you pointing "
-                f"out where we can do better—we're sharing your notes directly with our team today. We'd love "
-                f"the chance to win all 5 stars on your next visit to {city}; please ask for the manager when you return!"
+                f"Namaste {guest}, thank you for visiting {profile.name} in {profile.location} and sharing your "
+                f"honest feedback. We're glad parts of your visit were enjoyable, and we've noted where we can do "
+                f"better with our kitchen and service team today. We'd love a chance to give you a full 5-star "
+                f"experience on your next visit in {city} — please ask for the manager when you come by!"
             ),
-            internal_team_action="Review the specific friction point mentioned during tomorrow's 5-minute pre-shift huddle so it doesn't repeat.",
+            internal_team_action="Discuss the specific delay or taste note during tomorrow's 5-minute pre-shift staff briefing.",
             local_seo_keywords_used=[profile.name, profile.location, city],
         )
     return ReviewReplyResult(
-        tone_strategy="Calm empathy, zero defensiveness, move resolution offline to impress future readers",
+        tone_strategy="Calm empathy, zero argument, resolve gracefully offline to reassure future readers",
         reply_text=(
-            f"Hi {guest}, thank you for taking the time to share this, and I'm truly sorry we fell short "
-            f"of the experience you expected at {profile.name}. As an independent {profile.venue_type.lower()} "
-            f"in {profile.location}, every guest matters deeply to us, and we take your feedback seriously. "
-            f"I've already reviewed this with our team to make it right going forward. If you're open to it, "
-            f"please reach out to us directly via phone or DM with your visit date so I can personally make this right."
+            f"Namaste {guest}, thank you for bringing this to our attention, and I am sincerely sorry we did not "
+            f"meet the standards you expected at {profile.name}. As an independent {profile.venue_type.lower()} in "
+            f"{profile.location}, every single guest means a lot to us. I have already reviewed this with our team "
+            f"to ensure it doesn't happen again. Please reach out to us directly on WhatsApp or phone with your "
+            f"visit details so I can personally make this right."
         ),
-        internal_team_action="Investigate the shift/order immediately, coach staff constructively without blame, and log a personal recovery offer if the guest reaches out.",
+        internal_team_action="Check the shift/order log immediately, coach the team constructively, and keep a personal goodwill treat ready if the guest contacts you.",
         local_seo_keywords_used=[profile.name, profile.venue_type, profile.location],
     )
 
 
 # ---------------------------------------------------------------------------
-# 4. Zero-Agency Local Ads Blueprint (Replaces $1,000-2,500/mo Ads Agencies)
+# 5. Zero-Agency India Meta & Google Local Ads Blueprint (in ₹)
 # ---------------------------------------------------------------------------
 
 
@@ -386,45 +455,45 @@ def generate_local_ad_blueprint(profile: BusinessProfile) -> LocalAdBlueprint:
     hero_1 = profile.signature_items[0] if profile.signature_items else "House Signature"
     slow_str = " & ".join(profile.slow_days) if profile.slow_days else "Tuesday & Wednesday"
     cur = profile.currency
-    budget = max(150.0, profile.monthly_marketing_budget)
-    daily_meta = round((budget * 0.65) / 30.0, 2)
-    daily_google = round((budget * 0.35) / 30.0, 2)
+    budget = max(6000.0 if cur == "₹" else 150.0, profile.monthly_marketing_budget)
+    daily_meta = round((budget * 0.65) / 30.0)
+    daily_google = round((budget * 0.35) / 30.0)
 
     return LocalAdBlueprint(
         monthly_budget_plan=(
-            f"Self-managed {cur}{budget:,.0f}/mo split ($0 agency fee): "
-            f"65% ({cur}{daily_meta}/day) on hyper-local Instagram/Facebook Reels Ads + "
-            f"35% ({cur}{daily_google}/day) on high-intent Google Local Search."
+            f"Self-managed {format_indian_currency(budget, cur)}/mo split (₹0 agency retainer): "
+            f"65% ({format_indian_currency(daily_meta, cur)}/day) on hyper-local Instagram/WhatsApp Click Ads + "
+            f"35% ({format_indian_currency(daily_google, cur)}/day) on high-intent Google Maps / Search."
         ),
         meta_ad_setup={
-            "Campaign Objective": "Messages (WhatsApp/IG DM) or Local Reach — avoid generic 'Boost Post' traffic",
-            "Geo-Targeting": f"Strict 3-5 km radius pin dropped directly on {profile.location} (People living in or recently in this location)",
-            "Schedule": f"Run ads heaviest 24 hours BEFORE your slow days ({slow_str}) between 10 AM and 8 PM",
+            "Campaign Objective": "Click-to-WhatsApp Messages (highest ROI in India!) — avoid generic 'Boost Post' likes",
+            "Geo-Targeting": f"Strict 3-4 km radius pin dropped on {profile.location} (saves budget from far-off clicks)",
+            "Schedule": f"Run heaviest 24 hours BEFORE slow days ({slow_str}) from 11 AM to 9 PM IST",
             "Primary Ad Copy": (
-                f"Looking for the best {slow_str} plans in {profile.location}? Come try our {hero_1} "
-                f"at {profile.name} — mention code MIDWEEK for our locals-only signature pairing. Tap below to reserve!"
+                f"Craving authentic {hero_1} in {profile.location}? Visit {profile.name} or tap WhatsApp below "
+                f"to order/book direct with zero aggregator markup — mention code MIDWEEK for our locals treat!"
             ),
-            "Headline": f"{profile.name} • Locals {slow_str} Ritual",
-            "Creative": f"Your top-performing 12-second organic smartphone Reel of {hero_1} (organic winners convert 2x cheaper as ads).",
+            "Headline": f"{profile.name} • {slow_str} Locals Special",
+            "Creative": f"Your highest-saved 12-second organic smartphone Reel of {hero_1} (real food beats studio graphics).",
         },
         google_search_ad_setup={
-            "Campaign Type": "Search Campaign (Local Intent Only — turn OFF Search Partners & Display Network to stop wasted spend)",
+            "Campaign Type": "Google Search / Local Maps Intent (turn OFF Display & Search Partners to prevent wasted rupees)",
             "Exact/Phrase Keywords": (
                 f'"{profile.venue_type.lower()} near me", "best {profile.venue_type.lower()} {profile.location}", '
                 f'"{hero_1.lower()} {profile.location.split(",")[0]}"'
             ),
-            "Negative Keywords (Saves 30% Budget)": "jobs, careers, salary, recipe, free, franchise, wholesale",
+            "Negative Keywords (Saves 30%+ Spend)": "jobs, vacancy, salary, recipe, franchise, wholesale, free, swiggy coupon",
             "Ad Headline 1": f"{profile.name} — {profile.location}",
             "Ad Headline 2": f"Famous for {hero_1}",
             "Ad Description": (
                 f"Independent {profile.venue_type.lower()} in {profile.location}. "
-                f"{profile.usp or 'Fresh craft hospitality.'} Book or order direct for locals VIP perks."
+                f"{profile.usp or 'Fresh Indian hospitality.'} Order/book direct on WhatsApp + UPI for VIP perks."
             ),
         },
         stop_loss_guardrails=[
-            "Rule 1: Never boost a post that hasn't already gotten strong organic saves/shares first.",
-            f"Rule 2: Pause any ad after 5 days if cost per message/click exceeds 10% of your average check ({cur}{profile.average_check * 0.10:,.2f}).",
-            "Rule 3: Always turn OFF 'Audience Network' on Meta and 'Display Network' on Google — those silently drain small budgets.",
-            "Rule 4: Track ROI with a simple spoken code word ('MIDWEEK') at the register — if it doesn't bring at least 3x ad spend back in sales, tweak the offer or creative.",
+            "Rule 1: Never spend ad money on a Reel that hasn't already earned strong organic saves/shares first.",
+            f"Rule 2: Pause any ad after 4-5 days if Cost-Per-WhatsApp-Message exceeds 10% of your average bill ({format_indian_currency(profile.average_check * 0.10, cur)}).",
+            "Rule 3: Turn OFF Meta 'Audience Network' and Google 'Display Network' — they silently waste small budgets on mobile game clicks.",
+            "Rule 4: Track real ROI with spoken code 'MIDWEEK' or WhatsApp tag 'Ad Lead' — keep only ads returning 3x+ in direct sales.",
         ],
     )

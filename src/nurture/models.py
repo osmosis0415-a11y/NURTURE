@@ -6,6 +6,14 @@ from pydantic import BaseModel, Field
 
 
 VenueType = Literal[
+    "Family Restaurant / Casual Dining",
+    "Cafe / Chai & Coffee House",
+    "Cloud Kitchen / Tiffin & Delivery",
+    "Bakery / Mithai & Patisserie",
+    "Pub / Microbrewery / Lounge",
+    "Boutique Hotel / Homestay / Resort",
+    "QSR / Street-Food Kitchen",
+    # Backwards-compatible aliases
     "Restaurant",
     "Cafe / Coffee Shop",
     "Bakery / Patisserie",
@@ -15,14 +23,29 @@ VenueType = Literal[
 ]
 
 BrandVoice = Literal[
-    "Warm & Neighborhood-Friendly",
+    "Warm Indian Hospitality (Athithi Devo Bhava)",
+    "Friendly Hinglish & Youthful",
     "Upscale & Refined",
-    "Playful & Energetic",
     "Artisanal & Craft-Focused",
+    "Cozy & Heritage Boutique",
+    # Backwards-compatible aliases
+    "Warm & Neighborhood-Friendly",
+    "Playful & Energetic",
     "Cozy & Boutique",
 ]
 
+CopyLanguage = Literal[
+    "Indian English",
+    "Hinglish (English + Hindi Vibe)",
+]
+
 GoalType = Literal[
+    "Fill Slow Midweek Days",
+    "Shift Swiggy/Zomato/OTA Guests to Direct",
+    "Increase Repeat Local Guests",
+    "Raise Average Bill / Room ADR",
+    "Festival, IPL & Seasonal Promotions",
+    # Backwards-compatible aliases
     "Fill Slow Days",
     "Increase Repeat Guests",
     "Raise Average Check / ADR",
@@ -33,34 +56,39 @@ GoalType = Literal[
 
 class BusinessProfileCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
-    venue_type: VenueType = "Restaurant"
-    location: str = Field(..., min_length=2, max_length=160, description="City and neighborhood")
+    venue_type: VenueType = "Family Restaurant / Casual Dining"
+    location: str = Field(..., min_length=2, max_length=160, description="Indian city & locality (e.g., Bengaluru - Indiranagar)")
     target_audience: str = Field(
         ...,
         min_length=3,
         max_length=300,
-        description="Primary customer segments (e.g., young professionals, families, weekend travelers)",
+        description="Primary guests (e.g., IT professionals, families, college crowd, weekend travellers)",
     )
     signature_items: list[str] = Field(
         default_factory=list,
-        description="High-margin signature dishes, drinks, or room packages",
+        description="High-margin signature dishes, drinks, mithai boxes, or room packages",
     )
     slow_days: list[str] = Field(
         default_factory=lambda: ["Tuesday", "Wednesday"],
         description="Slowest days or shifts of the week",
     )
     peak_days: list[str] = Field(
-        default_factory=lambda: ["Friday", "Saturday"],
+        default_factory=lambda: ["Friday", "Saturday", "Sunday"],
     )
-    average_check: float = Field(default=32.0, gt=0, description="Average check or room ADR in local currency")
-    currency: str = Field(default="$", max_length=6)
-    monthly_marketing_budget: float = Field(default=600.0, ge=0)
-    brand_voice: BrandVoice = "Warm & Neighborhood-Friendly"
+    average_check: float = Field(default=650.0, gt=0, description="Average bill or room ADR in INR (₹)")
+    currency: str = Field(default="₹", max_length=6)
+    monthly_marketing_budget: float = Field(default=15000.0, ge=0)
+    brand_voice: BrandVoice = "Warm Indian Hospitality (Athithi Devo Bhava)"
+    copy_language: CopyLanguage = "Indian English"
     primary_goals: list[GoalType] = Field(
-        default_factory=lambda: ["Fill Slow Days", "Increase Repeat Guests"]
+        default_factory=lambda: [
+            "Fill Slow Midweek Days",
+            "Shift Swiggy/Zomato/OTA Guests to Direct",
+            "Increase Repeat Local Guests",
+        ]
     )
     channels: list[str] = Field(
-        default_factory=lambda: ["Instagram", "TikTok", "WhatsApp", "Email"]
+        default_factory=lambda: ["Instagram", "WhatsApp", "Google Maps / GBP", "YouTube Shorts"]
     )
     usp: str = Field(
         default="",
@@ -68,13 +96,23 @@ class BusinessProfileCreate(BaseModel):
         description="Unique selling proposition or vibe",
     )
     upcoming_events: str = Field(
-        default="",
+        default="IPL Match Nights, Weekend Family Feast, Upcoming Indian Festival Hampers",
         max_length=300,
-        description="Upcoming holidays, local festivals, or seasonal launches",
+        description="Upcoming Indian festivals (Diwali, Holi, Navratri, Eid), IPL nights, monsoon specials, or menu drops",
+    )
+    upi_id: str = Field(
+        default="",
+        max_length=120,
+        description="Optional UPI ID (e.g., yourcafe@okaxis) for 0%-fee direct orders",
+    )
+    whatsapp_number: str = Field(
+        default="",
+        max_length=24,
+        description="Optional WhatsApp Business number with +91",
     )
     autopilot_enabled: bool = True
     autopilot_day: str = Field(default="mon", description="Day of week: mon, tue, wed, thu, fri, sat, sun")
-    autopilot_hour: int = Field(default=8, ge=0, le=23)
+    autopilot_hour: int = Field(default=9, ge=0, le=23)
 
 
 class BusinessProfile(BusinessProfileCreate):
@@ -210,4 +248,4 @@ class RunStrategyRequest(BaseModel):
 class AutopilotConfigUpdate(BaseModel):
     autopilot_enabled: bool
     autopilot_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"
-    autopilot_hour: int = Field(default=8, ge=0, le=23)
+    autopilot_hour: int = Field(default=9, ge=0, le=23)

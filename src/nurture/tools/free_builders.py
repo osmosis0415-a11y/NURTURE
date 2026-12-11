@@ -5,13 +5,41 @@ import re
 from urllib.parse import quote
 
 
-def build_whatsapp_link(phone_number: str, prefilled_message: str) -> str:
-    """Build a 100% free WhatsApp Click-to-Chat (wa.me) link for table tents & bios."""
+def build_whatsapp_link(phone_number: str, prefilled_message: str, default_country_code: str = "91") -> str:
+    """
+    Build a 100% free WhatsApp Click-to-Chat (wa.me) link for counter standees & Instagram bios.
+    Automatically prefixes +91 for 10-digit Indian mobile numbers.
+    """
     digits = re.sub(r"\D+", "", phone_number)
+    if len(digits) == 10 and default_country_code:
+        digits = f"{default_country_code}{digits}"
     encoded_msg = quote(prefilled_message.strip())
     if digits:
         return f"https://wa.me/{digits}?text={encoded_msg}"
     return f"https://wa.me/?text={encoded_msg}"
+
+
+def build_upi_payment_link(
+    upi_id: str,
+    payee_name: str,
+    amount_inr: float | None = None,
+    note: str = "Direct Order",
+) -> str:
+    """
+    Build a standard NPCI UPI deep link (0% MDR fee — works with GPay, PhonePe, Paytm, BHIM).
+    """
+    vpa = upi_id.strip()
+    if not vpa:
+        vpa = "yourbusiness@okaxis"
+    params = [
+        f"pa={quote(vpa)}",
+        f"pn={quote(payee_name.strip() or 'Local Business')}",
+        "cu=INR",
+        f"tn={quote(note.strip() or 'Direct Order')}",
+    ]
+    if amount_inr is not None and amount_inr > 0:
+        params.append(f"am={amount_inr:.2f}")
+    return "upi://pay?" + "&".join(params)
 
 
 def calculate_promo_margin(
@@ -22,7 +50,7 @@ def calculate_promo_margin(
     expected_extra_units: int = 15,
 ) -> dict[str, float | str]:
     """
-    Compare a flat discount vs. a value-added bundle so small business owners
+    Compare a flat discount vs. a value-added combo/bundle so Indian F&B & hotel owners
     never accidentally lose money on a promotion.
     """
     normal_profit = max(0.0, base_price - food_or_unit_cost)
@@ -44,12 +72,12 @@ def calculate_promo_margin(
     monthly_bundle_profit_lift = bundle_profit * expected_extra_units * 4
 
     recommendation = (
-        "Value-Added Bundle wins! You keep full menu price integrity and earn higher profit per guest."
+        "Value-Added Combo wins! You keep full menu price integrity and earn higher profit per guest."
         if bundle_profit >= discount_profit
-        else "Both offers are profitable, though bundles typically protect brand positioning better."
+        else "Both offers are profitable, though combos protect brand positioning far better than flat discounts."
     )
     if discount_profit <= 0:
-        recommendation = "Warning: That flat discount loses money on every sale! Switch to a low-cost value-added bonus instead."
+        recommendation = "Warning: That flat discount loses money on every bill! Switch to a low-cost complimentary add-on instead."
 
     return {
         "normal_profit": round(normal_profit, 2),
@@ -73,20 +101,26 @@ def generate_printable_table_tent_html(
     promo_code: str,
     cta_label: str,
     action_url: str,
+    upi_id: str = "",
     accent_color: str = "#92400e",
 ) -> str:
     """
-    Generate a clean, self-contained, print-ready A5 table tent / counter card HTML file.
-    Owners can open it in any browser and print or save as PDF for $0 (no Canva Pro or designer needed).
+    Generate a clean, self-contained, print-ready A5 counter standee / table tent HTML file.
+    Owners can open it in Chrome and press Ctrl+P to print or save as PDF for ₹0.
     """
     esc = html.escape
-    safe_url = esc(action_url.strip() or "https://example.com")
+    safe_url = esc(action_url.strip() or "https://wa.me/")
+    upi_block = (
+        f'<div class="upi-pill">0% Fee Direct UPI: <strong>{esc(upi_id.strip())}</strong> (GPay • PhonePe • Paytm)</div>'
+        if upi_id.strip()
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{esc(business_name)} — Printable Table Tent</title>
+  <title>{esc(business_name)} — Printable Counter Standee (NURTURE)</title>
   <style>
     @page {{ size: A5 portrait; margin: 12mm; }}
     * {{ box-sizing: border-box; }}
@@ -105,7 +139,7 @@ def generate_printable_table_tent_html(
       background: #fffdf9;
       border: 3px solid {esc(accent_color)};
       border-radius: 18px;
-      padding: 28px 24px;
+      padding: 26px 22px;
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -122,81 +156,36 @@ def generate_printable_table_tent_html(
       text-transform: uppercase;
       padding: 6px 14px;
       border-radius: 999px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }}
-    h1 {{
-      font-size: 30px;
-      margin: 8px 0 6px 0;
-      color: #1c1917;
-      line-height: 1.15;
-    }}
-    .loc {{
-      font-size: 13px;
-      color: #78716c;
-      margin-bottom: 18px;
-    }}
-    .headline {{
-      font-size: 22px;
-      font-weight: 800;
-      color: {esc(accent_color)};
-      margin: 10px 0 12px 0;
-      line-height: 1.25;
-    }}
-    .details {{
-      font-size: 16px;
-      line-height: 1.5;
-      color: #44403c;
-      margin: 0 auto 18px auto;
-      max-width: 90%;
-    }}
+    h1 {{ font-size: 30px; margin: 8px 0 6px 0; color: #1c1917; line-height: 1.15; }}
+    .loc {{ font-size: 13px; color: #78716c; margin-bottom: 14px; }}
+    .headline {{ font-size: 21px; font-weight: 800; color: {esc(accent_color)}; margin: 8px 0 12px 0; line-height: 1.25; }}
+    .details {{ font-size: 15px; line-height: 1.5; color: #44403c; margin: 0 auto 16px auto; max-width: 92%; }}
     .code-box {{
       border: 2px dashed {esc(accent_color)};
       background: #fffbeb;
       border-radius: 12px;
-      padding: 12px 16px;
-      margin: 12px auto;
+      padding: 10px 16px;
+      margin: 10px auto;
       display: inline-block;
     }}
-    .code-label {{
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: #78716c;
-    }}
-    .code-val {{
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: 0.1em;
-      color: #1c1917;
-      margin-top: 2px;
-    }}
-    .cta-panel {{
-      margin-top: 18px;
-      padding: 16px;
-      background: #f5f5f4;
-      border-radius: 12px;
-    }}
-    .cta-title {{
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }}
-    .url-text {{
+    .code-label {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #78716c; }}
+    .code-val {{ font-size: 24px; font-weight: 900; letter-spacing: 0.1em; color: #1c1917; margin-top: 2px; }}
+    .upi-pill {{
+      margin-top: 10px;
       font-size: 12px;
-      word-break: break-all;
-      color: #57534e;
-      font-family: Consolas, monospace;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 8px;
+      padding: 6px 10px;
     }}
-    .footer {{
-      font-size: 11px;
-      color: #a8a29e;
-      margin-top: 16px;
-    }}
-    .print-tip {{
-      margin-top: 12px;
-      font-size: 12px;
-      color: #78716c;
-    }}
+    .cta-panel {{ margin-top: 14px; padding: 14px; background: #f5f5f4; border-radius: 12px; }}
+    .cta-title {{ font-size: 14px; font-weight: 700; margin-bottom: 6px; }}
+    .url-text {{ font-size: 11px; word-break: break-all; color: #57534e; font-family: Consolas, monospace; }}
+    .footer {{ font-size: 11px; color: #a8a29e; margin-top: 12px; }}
+    .print-tip {{ margin-top: 12px; font-size: 12px; color: #78716c; text-align: center; }}
     @media print {{
       body {{ background: #ffffff; padding: 0; }}
       .card {{ box-shadow: none; }}
@@ -208,7 +197,7 @@ def generate_printable_table_tent_html(
   <div>
     <div class="card">
       <div>
-        <div class="badge">Locals VIP Club</div>
+        <div class="badge">Locals VIP Club • Vocal For Local</div>
         <h1>{esc(business_name)}</h1>
         <div class="loc">{esc(location)}</div>
       </div>
@@ -220,6 +209,7 @@ def generate_printable_table_tent_html(
           <div class="code-label">Show or Mention Code</div>
           <div class="code-val">{esc(promo_code)}</div>
         </div>
+        {upi_block}
       </div>
 
       <div>
@@ -228,12 +218,12 @@ def generate_printable_table_tent_html(
           <div class="url-text">{safe_url}</div>
         </div>
         <div class="footer">
-          Thank you for supporting an independent local business!
+          Thank you for supporting an independent Indian local business! • Powered by NURTURE (Free &amp; Open Source)
         </div>
       </div>
     </div>
-    <p class="print-tip" style="text-align:center;">
-      Tip: Press <strong>Ctrl+P</strong> (or Cmd+P) to print or save as PDF for free. Paste the link above into any free QR generator if you'd like to print a QR sticker!
+    <p class="print-tip">
+      Tip: Press <strong>Ctrl+P</strong> (or Cmd+P) to print or save as PDF for ₹0.
     </p>
   </div>
 </body>

@@ -124,8 +124,8 @@ def build_delivery_files_map(
     hero_1 = profile.signature_items[0] if profile.signature_items else "our signature special"
 
     wa_url = build_whatsapp_link(
-        "",
-        f"Hi {profile.name}! Please add me to your Locals VIP Club for {first_slow} perks.",
+        profile.whatsapp_number,
+        f"Namaste {profile.name}! Please add me to your Locals VIP Club for {first_slow} perks.",
     )
     table_tent_html = generate_printable_table_tent_html(
         business_name=profile.name,
@@ -135,13 +135,15 @@ def build_delivery_files_map(
         promo_code="LOCALS",
         cta_label="Join Free on WhatsApp:",
         action_url=wa_url,
+        upi_id=profile.upi_id,
     )
     direct_slips_html = generate_direct_conversion_slip_html(
         business_name=profile.name,
         venue_type=profile.venue_type,
-        direct_perk=f"Complimentary VIP Upgrade with {hero_1} on your next direct order/booking!",
-        direct_url_or_phone=f"Order / Book Direct with {profile.name} ({profile.location})",
+        direct_perk=f"Complimentary VIP Upgrade with {hero_1} on your next direct WhatsApp + UPI order/booking!",
+        direct_url_or_phone=profile.whatsapp_number or f"Order / Book Direct with {profile.name} ({profile.location})",
         promo_code="DIRECTVIP",
+        upi_id=profile.upi_id,
     )
 
     return {

@@ -1,4 +1,5 @@
-"""Nurture — Free & Open-Source Automated Marketing Strategist for F&B & Hospitality."""
+"""NURTURE — Free & Open-Source Automated Marketing Strategist for Indian F&B & Hospitality SMBs."""
 
 __app_name__ = "NURTURE"
-__version__ = "1.0.0"
+__edition__ = "India Community Edition"
+__version__ = "1.1.0"

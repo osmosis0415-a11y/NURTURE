@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nurture"
-version = "1.0.0"
-description = "Free & open-source automated AI marketing strategist, high-cost expense replacer, and growth academy for small F&B and hospitality businesses."
+version = "1.1.0"
+description = "Free & open-source automated AI marketing strategist, Swiggy/Zomato/OTA commission-escape toolkit, and growth academy for Indian F&B and hospitality businesses."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

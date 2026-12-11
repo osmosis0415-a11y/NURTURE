@@ -1,74 +1,52 @@
-# 🌱 NURTURE
+# 🌱 NURTURE 🇮🇳 — India Community Edition
 
 [![Deploy Free on Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=osmosis0415-a11y/NURTURE&branch=main&mainModule=streamlit_app.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](https://github.com/osmosis0415-a11y/NURTURE/blob/main/LICENSE)
 
-**100% Free & Open-Source Automated Marketing Strategist, High-Cost Expense Replacer & Owner Growth Academy for Small F&B and Hospitality Businesses.**
+**100% Free & Open-Source Automated Marketing Strategist, Swiggy/Zomato/OTA Commission-Escape Toolkit & Owner Growth Academy built for Indian F&B and Hospitality Small Business Owners.**
 
-Built for independent restaurants, cafes, bakeries, bars, cloud kitchens, and boutique hotels — so owners never have to spend thousands on agencies, 18–35% delivery/OTA commissions, or bloated monthly SaaS subscriptions.
-
-Licensed under the **MIT License** — free forever to use, customize, deploy, and deliver to small businesses.
+Designed for India's independent family restaurants, chai & filter-kaapi cafes, cloud kitchens, mithai & bakeries, microbreweries, QSRs, and boutique homestays — so small business owners keep their hard-earned cash instead of paying 22–32% app commissions or ₹25,000–₹60,000/month agency retainers.
 
 ---
 
-## What Nurture Replaces (For \$0)
+## Built Specifically for the Indian Hospitality Community
 
-| Expensive Drain | Typical Cost | Nurture Free Replacement |
+| High-Cost Pain Point in India | Typical Drain | NURTURE Free (`₹0`) Replacement |
 | --- | --- | --- |
-| Delivery App & OTA Commissions | 18%–35% (\$3,000–\$12,000/mo) | **Commission Escape Calculator + Printable 4-Up Direct Order/Booking Slips** |
-| Marketing Agency Retainer | \$1,500–\$4,000/mo | **5-Agent AI Strategist + 30-Day Roadmap + Social Calendar + Weekly Autopilot** |
-| Menu Engineering Consultant | \$1,500–\$3,000/project | **Star / Plowhorse / Puzzle / Dog Profit Matrix Analyzer** |
-| Paid Local Ads Agency | \$1,000–\$2,500/mo | **Self-Managed Meta & Google Local Ads Blueprint + Stop-Loss Guardrails** |
-| Reputation / Review SaaS | \$300–\$600/mo | **AI Google & TripAdvisor Review Reply Studio** |
-| Designers & Paid CRM Tools | \$100–\$400/mo | **Printable A5 VIP Table-Tent Builder, WhatsApp `wa.me` Builder & Margin Calculator** |
+| **Swiggy, Zomato & MakeMyTrip Commissions** | 20%–32% (₹25k–₹1.5L+/mo) | **Commission Escape Calculator + Printable 4-Up Direct WhatsApp & UPI Slips** |
+| **Marketing Agency Retainer** | ₹20,000–₹60,000/mo | **5-Agent AI Strategist + 30-Day Roadmap + Indian English & Hinglish Calendar** |
+| **Indian Festival & IPL Campaigns** | Agency campaign fees | **Built-in IPL, Monsoon, Navratri, Diwali, Holi & Long-Weekend Promo Playbook** |
+| **Menu Engineering Consultant** | ₹50,000+/project | **Star / Plowhorse / Puzzle / Dog Profit Matrix Analyzer (in ₹)** |
+| **Paid CRM, Bulk SMS & Review SaaS** | ₹4,000–₹20,000/mo | **WhatsApp (`+91`) VIP Templates + 0%-Fee UPI Direct-Pay Builder + Google Maps Reply Studio** |
+| **Designers & Canva Pro** | ₹3,000–₹15,000/mo | **Printable A5 Counter Standee (with UPI ID) & 4-Up Bag-Insert Generator** |
 
 ---
 
-## Core Product Features
+## Key Features (`v1.1.0 — India Community Edition`)
 
-- **5-Agent Marketing Pipeline**: Business Diagnostic -> 30-Day Growth Strategy -> 7–30 Day Social & Promo Calendar -> WhatsApp/SMS/Email Retention Campaigns -> `$0` DIY Growth Coach & Owner Academy.
-- **One-Click Company Delivery Pack (`.zip`)**: Exports 7 ready-to-use customized files (Owner Start Guide, Markdown Playbook, Calendar CSV, Printable Table Tent, Printable Direct-Order Slips, Local Ads Blueprint, JSON Data) to hand straight to a business owner.
-- **\$0 Forever AI Options**:
-  - `demo` *(default)*: Instant offline Smart Hospitality Engine (\$0, zero keys).
-  - `ollama`: 100% free local open-source AI (`llama3.2`, `qwen2.5`, etc.).
-  - `gemini` & `groq`: Free-tier cloud AI options.
-- **Mobile & PC Web App + REST API + Weekly Autopilot**: Responsive mobile UI with automatic multi-user session privacy on public cloud hosts, plus FastAPI REST API and APScheduler weekly automation.
+- **5-Agent Marketing Pipeline**: Business Diagnostic -> 30-Day Growth Roadmap -> Instagram / YouTube Shorts / WhatsApp Calendar (**Indian English or Hinglish**) -> WhatsApp/SMS/Email Retention -> `₹0` India DIY Growth Coach.
+- **Pre-Seeded with Realistic Indian Venues**: *Spice Route Kitchen* (Hyderabad), *Filter & Crumb Cafe* (Bengaluru — Hinglish mode), and *The Banyan Courtyard Homestay* (Jaipur), plus instant onboarding for your own venue.
+- **One-Click Company Delivery Pack (`.zip`)**: Generates 7 customized handover files (Owner Start Guide, Full Playbook, Calendar CSV, Printable A5 Standee with UPI ID, 4-Up Swiggy/Zomato/OTA Escape Slips, Local Ads Blueprint in ₹, JSON Data).
+- **₹0 Forever AI Options**: Offline Smart Hospitality Engine (`demo`), Local Private AI (`ollama`), plus free cloud tiers (`gemini`, `groq`).
+- **Mobile & PC Ready**: Works on any Indian smartphone (tap **Share -> Add to Home Screen**) with automatic private session isolation on public cloud hosts.
 
 ---
 
-## Deploy Free on GitHub -> Live Mobile & PC Website (5 Minutes)
+## Live 1-Click Free Deployment (Streamlit Community Cloud)
 
-1. Create a public GitHub repository named **`NURTURE`** and upload this project.
-2. Go to [share.streamlit.io](https://share.streamlit.io) -> **Create app** -> select `osmosis0415-a11y/NURTURE` -> Branch `main` -> Main file `streamlit_app.py` -> **Deploy**.
-3. Share the live `https://*.streamlit.app` URL with small business owners. On Android/iPhone, tap **Share -> Add to Home Screen** to install it like a native app!
+Click the badge above or open:
+`https://share.streamlit.io/deploy?repository=osmosis0415-a11y/NURTURE&branch=main&mainModule=streamlit_app.py`
 
 ---
 
-## Install & Run Locally (CLI / Package / Docker)
+## Run Locally on PC / Server
 
-### Install as a Python Package
 ```bash
 pip install -e .
-
-# Check setup
 nurture doctor
-
-# Launch interactive dashboard (PC & Mobile over Wi-Fi with --host 0.0.0.0)
-nurture dashboard
-
-# Launch FastAPI REST API + Weekly Autopilot Scheduler (http://127.0.0.1:8000/docs)
-nurture api --reload
-
-# Generate a complete zipped Company Delivery Pack for business #1
+nurture dashboard          # Interactive Mobile + PC Web App (:8501)
+nurture api --reload       # FastAPI REST API + Weekly Scheduler (:8000/docs)
 nurture deliver --business-id 1
-
-# Run Weekly Autopilot for all enabled venues
-nurture autopilot --all
 ```
 
-### One-Click Launchers for Business Owners
-- **Windows**: Double-click `scripts/start_nurture.bat`
-- **macOS / Linux**: Run `./scripts/start_nurture.sh`
-- **Docker**: Run `docker compose up -d`
-
-See [docs/COMPANY_DELIVERY_GUIDE.md](docs/COMPANY_DELIVERY_GUIDE.md) for the complete company handover workflow.
+Or double-click `scripts/start_nurture.bat` (Windows) / run `./scripts/start_nurture.sh` (macOS/Linux) / run `docker compose up -d`.

@@ -16,7 +16,7 @@ SRC_DIR = Path(__file__).resolve().parent.parent.parent
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from nurture import __app_name__, __version__
+from nurture import __app_name__, __edition__, __version__
 from nurture.agents.pipeline import MarketingStrategistPipeline
 from nurture.automation.autopilot import (
     export_strategy_pack,
@@ -27,7 +27,7 @@ from nurture.automation.deliver import build_delivery_zip_bytes
 from nurture.config import settings
 from nurture.database import Database
 from nurture.llm.client import LLMClient
-from nurture.llm.demo_engine import generate_demo_diy_toolkit
+from nurture.llm.demo_engine import format_indian_currency, generate_demo_diy_toolkit
 from nurture.models import (
     AutopilotConfigUpdate,
     BusinessProfile,
@@ -35,6 +35,7 @@ from nurture.models import (
     StrategyRunResult,
 )
 from nurture.tools.free_builders import (
+    build_upi_payment_link,
     build_whatsapp_link,
     calculate_promo_margin,
     generate_printable_table_tent_html,
@@ -46,34 +47,41 @@ from nurture.tools.high_cost_replacers import (
     generate_direct_conversion_slip_html,
     generate_local_ad_blueprint,
     generate_review_reply,
+    get_indian_festival_playbook,
 )
 
 VENUE_TYPES = [
-    "Restaurant",
-    "Cafe / Coffee Shop",
-    "Bakery / Patisserie",
-    "Bar / Brewery",
-    "Boutique Hotel / B&B",
-    "Fast Casual / Cloud Kitchen",
+    "Family Restaurant / Casual Dining",
+    "Cafe / Chai & Coffee House",
+    "Cloud Kitchen / Tiffin & Delivery",
+    "Bakery / Mithai & Patisserie",
+    "Pub / Microbrewery / Lounge",
+    "Boutique Hotel / Homestay / Resort",
+    "QSR / Street-Food Kitchen",
 ]
 
 BRAND_VOICES = [
-    "Warm & Neighborhood-Friendly",
+    "Warm Indian Hospitality (Athithi Devo Bhava)",
+    "Friendly Hinglish & Youthful",
     "Upscale & Refined",
-    "Playful & Energetic",
     "Artisanal & Craft-Focused",
-    "Cozy & Boutique",
+    "Cozy & Heritage Boutique",
+]
+
+COPY_LANGUAGES = [
+    "Indian English",
+    "Hinglish (English + Hindi Vibe)",
 ]
 
 GOAL_OPTIONS = [
-    "Fill Slow Days",
-    "Increase Repeat Guests",
-    "Raise Average Check / ADR",
-    "Grow Direct Bookings / Orders",
-    "Launch Seasonal Menu / Offer",
+    "Fill Slow Midweek Days",
+    "Shift Swiggy/Zomato/OTA Guests to Direct",
+    "Increase Repeat Local Guests",
+    "Raise Average Bill / Room ADR",
+    "Festival, IPL & Seasonal Promotions",
 ]
 
-CHANNEL_OPTIONS = ["Instagram", "TikTok", "Facebook", "WhatsApp", "SMS", "Email"]
+CHANNEL_OPTIONS = ["Instagram", "WhatsApp", "Google Maps / GBP", "YouTube Shorts", "Facebook", "SMS", "Email"]
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
@@ -238,35 +246,31 @@ def render_business_form(existing: BusinessProfile | None = None) -> BusinessPro
 
     with st.form(form_key):
         col1, col2, col3 = st.columns([2, 1.5, 1.5])
-        name = col1.text_input("Business Name", value="" if is_new else existing.name, placeholder="e.g. Copper Kettle Bistro")
-        venue_type = col2.selectbox(
-            "Venue Type",
-            VENUE_TYPES,
-            index=0 if is_new else VENUE_TYPES.index(existing.venue_type),
-        )
-        brand_voice = col3.selectbox(
-            "Brand Voice",
-            BRAND_VOICES,
-            index=0 if is_new else BRAND_VOICES.index(existing.brand_voice),
-        )
+        name = col1.text_input("Business Name", value="" if is_new else existing.name, placeholder="e.g. Spice Route Kitchen / Chai & Co.")
+        vt_idx = VENUE_TYPES.index(existing.venue_type) if (not is_new and existing.venue_type in VENUE_TYPES) else 0
+        venue_type = col2.selectbox("Venue Type", VENUE_TYPES, index=vt_idx)
+        bv_idx = BRAND_VOICES.index(existing.brand_voice) if (not is_new and existing.brand_voice in BRAND_VOICES) else 0
+        brand_voice = col3.selectbox("Brand Voice", BRAND_VOICES, index=bv_idx)
 
-        col4, col5 = st.columns([1.5, 2.5])
+        col4, col5, col5b = st.columns([1.4, 2.1, 1.2])
         location = col4.text_input(
-            "City & Neighborhood",
+            "City & Locality",
             value="" if is_new else existing.location,
-            placeholder="e.g. Austin, TX - East Side",
+            placeholder="e.g. Hyderabad - Jubilee Hills / Pune - Koregaon Park",
         )
         target_audience = col5.text_input(
             "Target Guests",
             value="" if is_new else existing.target_audience,
-            placeholder="e.g. Local foodies, date-night couples, remote workers",
+            placeholder="e.g. Local families, IT crowd, college students, weekend travellers",
         )
+        lang_idx = COPY_LANGUAGES.index(existing.copy_language) if (not is_new and existing.copy_language in COPY_LANGUAGES) else 0
+        copy_language = col5b.selectbox("Copy Style", COPY_LANGUAGES, index=lang_idx)
 
         signature_raw = st.text_area(
-            "High-Margin Signature Items / Packages (one per line)",
+            "High-Margin Signature Items / Thalis / Room Packages (one per line)",
             value="" if is_new else "\n".join(existing.signature_items),
             height=90,
-            placeholder="Wood-Fired Flatbread\nSmoked Rosemary Negroni\nWeekend Brunch Tasting",
+            placeholder="Hyderabadi Dum Biryani\nFilter Kaapi Cold Brew\nHeritage Courtyard Weekend Package",
         )
 
         c6, c7 = st.columns(2)
@@ -278,45 +282,59 @@ def render_business_form(existing: BusinessProfile | None = None) -> BusinessPro
         peak_days = c7.multiselect(
             "Peak Days",
             DAYS,
-            default=["Friday", "Saturday"] if is_new else existing.peak_days,
+            default=["Friday", "Saturday", "Sunday"] if is_new else existing.peak_days,
         )
 
-        c8, c9, c10 = st.columns([1, 1.5, 1.5])
-        currency = c8.text_input("Currency", value="$" if is_new else existing.currency)
+        c8, c9, c10 = st.columns([0.8, 1.6, 1.6])
+        currency = c8.text_input("Currency", value="₹" if is_new else existing.currency)
         avg_check = c9.number_input(
-            "Average Check / Room ADR",
+            "Average Bill / Room ADR",
             min_value=1.0,
-            value=35.0 if is_new else float(existing.average_check),
-            step=5.0,
+            value=650.0 if is_new else float(existing.average_check),
+            step=50.0,
         )
         monthly_budget = c10.number_input(
             "Monthly Marketing Budget",
             min_value=0.0,
-            value=600.0 if is_new else float(existing.monthly_marketing_budget),
-            step=50.0,
+            value=15000.0 if is_new else float(existing.monthly_marketing_budget),
+            step=1000.0,
+        )
+
+        cu1, cu2 = st.columns(2)
+        whatsapp_number = cu1.text_input(
+            "WhatsApp Business Number (+91, optional)",
+            value="" if is_new else existing.whatsapp_number,
+            placeholder="e.g. +919848012345",
+        )
+        upi_id = cu2.text_input(
+            "Direct UPI ID (0% Fee, optional)",
+            value="" if is_new else existing.upi_id,
+            placeholder="e.g. yourcafe@okaxis",
         )
 
         c11, c12 = st.columns(2)
-        primary_goals = c11.multiselect(
-            "Primary Goals",
-            GOAL_OPTIONS,
-            default=["Fill Slow Days", "Increase Repeat Guests"] if is_new else existing.primary_goals,
+        default_goals = (
+            ["Fill Slow Midweek Days", "Shift Swiggy/Zomato/OTA Guests to Direct"]
+            if is_new
+            else [g for g in existing.primary_goals if g in GOAL_OPTIONS] or [GOAL_OPTIONS[0]]
         )
-        channels = c12.multiselect(
-            "Active Marketing Channels",
-            CHANNEL_OPTIONS,
-            default=["Instagram", "TikTok", "WhatsApp", "Email"] if is_new else existing.channels,
+        primary_goals = c11.multiselect("Primary Goals", GOAL_OPTIONS, default=default_goals)
+        default_channels = (
+            ["Instagram", "WhatsApp", "Google Maps / GBP", "YouTube Shorts"]
+            if is_new
+            else [ch for ch in existing.channels if ch in CHANNEL_OPTIONS] or ["Instagram", "WhatsApp"]
         )
+        channels = c12.multiselect("Active Marketing Channels", CHANNEL_OPTIONS, default=default_channels)
 
         usp = st.text_input(
             "Unique Vibe / Selling Point (USP)",
             value="" if is_new else existing.usp,
-            placeholder="What makes guests fall in love with your venue?",
+            placeholder="What makes local guests love your kitchen, cafe, or homestay?",
         )
         upcoming_events = st.text_input(
-            "Upcoming Holidays, Local Events, or Menu Launches (comma-separated)",
-            value="" if is_new else existing.upcoming_events,
-            placeholder="Holiday Feast Pre-Orders, Winter Patio Nights, Valentine's Menu",
+            "Upcoming Indian Festivals, IPL Nights, or Menu Launches (comma-separated)",
+            value="IPL Match Nights, Monsoon Combos, Diwali Festive Hampers" if is_new else existing.upcoming_events,
+            placeholder="IPL Match Screening, Navratri Thali, Diwali Gift Hampers, Long Weekend Stay",
         )
 
         submitted = st.form_submit_button(
@@ -328,7 +346,7 @@ def render_business_form(existing: BusinessProfile | None = None) -> BusinessPro
             return None
 
         if len(name.strip()) < 2 or len(location.strip()) < 2 or len(target_audience.strip()) < 3:
-            st.error("Please fill in Business Name, Location, and Target Guests.")
+            st.error("Please fill in Business Name, City/Locality, and Target Guests.")
             return None
 
         items = [line.strip() for line in signature_raw.splitlines() if line.strip()]
@@ -339,18 +357,21 @@ def render_business_form(existing: BusinessProfile | None = None) -> BusinessPro
             target_audience=target_audience.strip(),
             signature_items=items or ["House Signature Special"],
             slow_days=slow_days or ["Tuesday", "Wednesday"],
-            peak_days=peak_days or ["Friday", "Saturday"],
+            peak_days=peak_days or ["Friday", "Saturday", "Sunday"],
             average_check=avg_check,
-            currency=currency.strip() or "$",
+            currency=currency.strip() or "₹",
             monthly_marketing_budget=monthly_budget,
             brand_voice=brand_voice,
-            primary_goals=primary_goals or ["Fill Slow Days"],
-            channels=channels or ["Instagram", "WhatsApp", "Email"],
+            copy_language=copy_language,
+            primary_goals=primary_goals or [GOAL_OPTIONS[0]],
+            channels=channels or ["Instagram", "WhatsApp", "Google Maps / GBP"],
             usp=usp.strip(),
             upcoming_events=upcoming_events.strip(),
+            upi_id=upi_id.strip(),
+            whatsapp_number=whatsapp_number.strip(),
             autopilot_enabled=True if is_new else existing.autopilot_enabled,
             autopilot_day="mon" if is_new else existing.autopilot_day,
-            autopilot_hour=8 if is_new else existing.autopilot_hour,
+            autopilot_hour=9 if is_new else existing.autopilot_hour,
         )
 
 
@@ -363,8 +384,8 @@ def main() -> None:
 
     # Sidebar Navigation & Controls
     with st.sidebar:
-        st.title(f"🌱 {__app_name__}")
-        st.caption(f"v{__version__} • Free AI Marketing for F&B & Hospitality")
+        st.title(f"🌱 {__app_name__} 🇮🇳")
+        st.caption(f"v{__version__} • {__edition__}")
         if settings.is_public_cloud():
             st.caption("🔒 Private Session Mode (Your data stays private to this browser session)")
         else:
@@ -401,11 +422,12 @@ def main() -> None:
 
         if selected_biz:
             st.divider()
-            st.markdown(f"**📍 Location:** {selected_biz.location}")
+            st.markdown(f"**📍 Locality:** {selected_biz.location}")
             st.markdown(f"**📉 Slow Days:** {', '.join(selected_biz.slow_days)}")
             st.markdown(
-                f"**💳 Avg Check/ADR:** {selected_biz.currency}{selected_biz.average_check:,.0f}"
+                f"**💳 Avg Bill / ADR:** {format_indian_currency(selected_biz.average_check, selected_biz.currency)}"
             )
+            st.markdown(f"**🗣️ Copy Style:** {selected_biz.copy_language}")
             status_text = (
                 f"Enabled ({selected_biz.autopilot_day.upper()} @ {selected_biz.autopilot_hour:02d}:00)"
                 if selected_biz.autopilot_enabled
@@ -417,8 +439,8 @@ def main() -> None:
     st.markdown(
         """
         <div class="hero-banner">
-            <h1>NURTURE — Free Marketing Strategist for F&B & Hospitality</h1>
-            <p>100% Free & Open-Source AI Strategist, High-Cost Expense Replacer, Client Delivery Packs & Owner Growth Academy</p>
+            <h1>NURTURE 🇮🇳 — Free Marketing Strategist for Indian F&B & Hospitality</h1>
+            <p>100% Free & Open-Source • Beat 25-32% Swiggy/Zomato/OTA Commissions • WhatsApp + 0%-Fee UPI Direct Growth • Hinglish & Indian English</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -445,9 +467,9 @@ def main() -> None:
             "🏪 Venue Profile & Run",
             "📈 Diagnostic & 30-Day Strategy",
             "📅 Social & Promo Calendar",
-            "💬 Guest Retention Campaigns",
-            "💰 Replace High-Cost Expenses",
-            "🌱 $0 Toolkit & Owner Academy",
+            "💬 WhatsApp & Guest Retention",
+            "💰 Beat Swiggy/Zomato/OTA & Agencies",
+            "🌱 ₹0 India Toolkit & Academy",
             "🤖 Weekly Autopilot & History",
         ]
     )
@@ -668,55 +690,73 @@ def main() -> None:
 
         # 1. Commission Escape Engine
         with st.expander(
-            "1. 💸 Escape 18%-35% Delivery App & OTA Commissions (Replaces $3,000-$12,000/mo Fee Bleed)",
+            "1. 💸 Beat 22%-32% Swiggy / Zomato / MakeMyTrip Commissions (Save Lakhs Every Year)",
             expanded=True,
         ):
             ce1, ce2, ce3, ce4 = st.columns(4)
-            default_rev = selected_biz.average_check * 180
+            default_rev = selected_biz.average_check * 220
             tp_rev = ce1.number_input(
-                f"Monthly App / OTA Sales ({selected_biz.currency})",
-                min_value=100.0,
+                f"Monthly Swiggy/Zomato/OTA Sales ({selected_biz.currency})",
+                min_value=1000.0,
                 value=float(default_rev),
-                step=500.0,
+                step=5000.0,
                 key=f"ce_rev_{selected_biz.id}",
             )
+            is_stay = "hotel" in selected_biz.venue_type.lower() or "homestay" in selected_biz.venue_type.lower()
             comm_pct = ce2.slider(
                 "App / OTA Commission (%)",
                 min_value=10,
                 max_value=38,
-                value=20 if selected_biz.venue_type == "Boutique Hotel / B&B" else 28,
+                value=20 if is_stay else 28,
                 key=f"ce_pct_{selected_biz.id}",
             )
             conv_pct = ce3.slider(
-                "Target Shift to Direct (%)",
+                "Shift Repeat Guests to Direct (%)",
                 min_value=10,
                 max_value=75,
                 value=35,
                 key=f"ce_conv_{selected_biz.id}",
             )
             perk_pct = ce4.slider(
-                "Direct Guest Perk Cost (%)",
+                "Direct WhatsApp Perk Cost (%)",
                 min_value=0,
                 max_value=15,
                 value=5,
                 key=f"ce_perk_{selected_biz.id}",
             )
-            cs = calculate_commission_savings(tp_rev, float(comm_pct), float(conv_pct), float(perk_pct))
+            cs = calculate_commission_savings(
+                tp_rev,
+                float(comm_pct),
+                float(conv_pct),
+                float(perk_pct),
+                currency=selected_biz.currency,
+            )
             cm1, cm2, cm3 = st.columns(3)
-            cm1.metric("Lost to Apps/OTAs Yearly", f"{selected_biz.currency}{cs['annual_fee_lost']:,.0f}", f"-{comm_pct}% fee", delta_color="inverse")
-            cm2.metric("Net Cash Saved / Month", f"{selected_biz.currency}{cs['net_monthly_saved']:,.0f}")
-            cm3.metric("Net Cash Saved / Year", f"{selected_biz.currency}{cs['net_annual_saved']:,.0f}")
+            cm1.metric(
+                "Lost to Apps/OTAs Yearly",
+                format_indian_currency(float(cs["annual_fee_lost"]), selected_biz.currency),
+                f"-{comm_pct}% fee",
+                delta_color="inverse",
+            )
+            cm2.metric(
+                "Net Cash Saved / Month",
+                format_indian_currency(float(cs["net_monthly_saved"]), selected_biz.currency),
+            )
+            cm3.metric(
+                "Net Cash Saved / Year",
+                format_indian_currency(float(cs["net_annual_saved"]), selected_biz.currency),
+            )
             st.success(str(cs["summary"]))
 
             ds1, ds2 = st.columns(2)
             direct_perk = ds1.text_input(
-                "Direct-Order / Direct-Booking VIP Perk",
-                value="Free Signature Starter / Early Check-In on Your Next Direct Order!",
+                "Direct WhatsApp + UPI VIP Perk",
+                value="Free Signature Starter / 0% App Markup on Your Next Direct Order!",
                 key=f"ce_perk_txt_{selected_biz.id}",
             )
             direct_contact = ds2.text_input(
-                "Your Direct Website or WhatsApp Order Number",
-                value=f"WhatsApp / Direct Link for {selected_biz.name}",
+                "Your Direct WhatsApp Number (+91) or Website",
+                value=selected_biz.whatsapp_number or f"WhatsApp / Direct Link for {selected_biz.name}",
                 key=f"ce_direct_url_{selected_biz.id}",
             )
             slip_html = generate_direct_conversion_slip_html(
@@ -724,14 +764,23 @@ def main() -> None:
                 venue_type=selected_biz.venue_type,
                 direct_perk=direct_perk,
                 direct_url_or_phone=direct_contact,
+                upi_id=selected_biz.upi_id,
             )
             st.download_button(
-                "🖨️ Download Printable 4-Up Bag-Insert / Checkout Slips (.html -> Print/PDF)",
+                "🖨️ Download Printable 4-Up Swiggy/Zomato/OTA Escape Slips (.html -> Ctrl+P to Print)",
                 data=slip_html.encode("utf-8"),
                 file_name=f"{selected_biz.name.lower().replace(' ', '_')}_direct_slips.html",
                 mime="text/html",
                 width="stretch",
             )
+
+        # 1B. Indian Festival, IPL & Monsoon Playbook
+        with st.expander(
+            "🇮🇳 Indian Festival, IPL Cricket & Monsoon Promo Playbook (Year-Round Sales Calendar)",
+            expanded=False,
+        ):
+            fest_df = pd.DataFrame(get_indian_festival_playbook(selected_biz))
+            st.dataframe(fest_df, width="stretch", hide_index=True)
 
         # 2. Free Menu / Package Profit Engineering Matrix
         with st.expander(
@@ -936,25 +985,41 @@ def main() -> None:
 
         with tool_col2:
             with st.container(border=True):
-                st.markdown("#### 2. Free WhatsApp VIP Link & Printable Table-Tent Builder")
-                st.caption("Create a 1-tap WhatsApp Locals Club link & print-ready A5 counter card for $0.")
+                st.markdown("#### 2. Free WhatsApp (+91) + 0% UPI Link & Counter Standee Builder")
+                st.caption("Create a 1-tap WhatsApp VIP link, a 0%-fee UPI payment link, & a print-ready A5 standee for ₹0.")
                 wa_phone = st.text_input(
-                    "WhatsApp Business Number (with country code, optional)",
-                    placeholder="e.g. 15125550199 or 919876543210",
+                    "WhatsApp Business Number (10-digit Indian mobile or +91)",
+                    value=selected_biz.whatsapp_number,
+                    placeholder="e.g. 9848012345 or +919848012345",
                     key=f"wa_num_{selected_biz.id}",
                 )
                 first_slow = selected_biz.slow_days[0] if selected_biz.slow_days else "Tuesday"
                 wa_msg = st.text_input(
                     "Pre-filled Guest Message",
-                    value=f"Hi {selected_biz.name}! Please add me to your Locals VIP Club for {first_slow} perks.",
+                    value=f"Namaste {selected_biz.name}! Please add me to your Locals VIP Club for {first_slow} perks.",
                     key=f"wa_msg_{selected_biz.id}",
                 )
                 wa_url = build_whatsapp_link(wa_phone, wa_msg)
-                st.markdown("**Your Free Click-to-Chat Link:**")
+                st.markdown("**Free WhatsApp Click-to-Chat Link:**")
                 st.code(wa_url, language="text")
 
+                upi_vpa = st.text_input(
+                    "Your UPI ID (GPay / PhonePe / Paytm — 0% MDR Fee)",
+                    value=selected_biz.upi_id,
+                    placeholder="e.g. spiceroute@okaxis",
+                    key=f"upi_vpa_{selected_biz.id}",
+                )
+                if upi_vpa.strip():
+                    upi_url = build_upi_payment_link(
+                        upi_id=upi_vpa,
+                        payee_name=selected_biz.name,
+                        note=f"Direct Order - {selected_biz.name}",
+                    )
+                    st.markdown("**Free 0%-Fee UPI Direct-Pay Link:**")
+                    st.code(upi_url, language="text")
+
                 tent_headline = st.text_input(
-                    "Table-Tent Headline",
+                    "Counter Standee Headline",
                     value=f"Join Our Locals VIP Club — Unlock {first_slow} Perks!",
                     key=f"tent_hl_{selected_biz.id}",
                 )
@@ -972,11 +1037,12 @@ def main() -> None:
                     promo_code=tent_code,
                     cta_label="Join Free on WhatsApp:",
                     action_url=wa_url,
+                    upi_id=upi_vpa,
                 )
                 st.download_button(
-                    "🖨️ Download Free Printable Table-Tent (.html -> Ctrl+P to Print/PDF)",
+                    "🖨️ Download Free Printable A5 Counter Standee (.html -> Ctrl+P to Print/PDF)",
                     data=tent_html.encode("utf-8"),
-                    file_name=f"{selected_biz.name.lower().replace(' ', '_')}_table_tent.html",
+                    file_name=f"{selected_biz.name.lower().replace(' ', '_')}_standee.html",
                     mime="text/html",
                     width="stretch",
                 )
