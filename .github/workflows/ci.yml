@@ -13,6 +13,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check browser scripts and run POS regression tests
+        run: |
+          node --check site/pos.js
+          node --check site/sw.js
+          node --test tests/pos.test.mjs
+
+      - name: Run ordering backend smoke tests
+        run: node ordering/smoke.mjs
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
