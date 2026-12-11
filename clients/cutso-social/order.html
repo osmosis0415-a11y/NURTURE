@@ -57,7 +57,7 @@ var msg="New order - "+(t?"Table "+t:"Takeaway")+"\n"+lines.join("\n")+(note?"\n
 if(D.inbox){try{var q=JSON.parse(localStorage.getItem(D.inbox)||"[]");q.push({code:msg,at:new Date().toISOString()});localStorage.setItem(D.inbox,JSON.stringify(q));cart={};document.getElementById("note").value="";draw();alert("Order sent to the kitchen! Staff will confirm at your table.")}catch(x){alert("Could not send the order on this device.")}return}
 location.href="https://wa.me/"+D.wa+"?text="+encodeURIComponent(msg)};
 function showStatus(status){
-  statusEl.textContent={pending:"Waiting for staff to accept.",accepted:"Your order was accepted.",declined:"Staff declined this order. Please ask at the counter.",served:"Your order was served."}[status]||"";
+  statusEl.textContent={pending:"Waiting for staff to accept.",accepted:"Your order was accepted.",preparing:"The kitchen is preparing your order.",ready:"Your order is ready to serve.",declined:"Staff declined this order. Please ask at the counter.",served:"Your order was served."}[status]||"";
 }
 (async function(){
   document.getElementById("vn").textContent=D.name;
